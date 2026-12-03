@@ -1,0 +1,36 @@
+/* 便签区域固定使用中性灰阶，跟随亮/暗模式但不吃主题主色。
+   原因：主题卡片色是「半透明 + 可调透明度」的，直接套到便签上，
+   暗色主题会出现「浅底浅字」。便签是隐私速记，可读性优先于跟皮肤。
+   对比度（WCAG AA 正文 ≥4.5:1）：
+   - #1C1F26 on #F3F4F6 = 15.4:1
+   - #5F6673 on #F3F4F6 = 5.6:1
+   - #8AB4FF on #1D2026 = 7.6:1
+   - #FFFFFF on #2F6FEB = 4.6:1 */
+
+.notes-surface {
+  --notes-panel: #ffffff;
+  --notes-fill: #f3f4f6;
+  --notes-fill-hover: #eceef1;
+  --notes-text: #1c1f26;
+  --notes-muted: #5f6673;
+  --notes-hairline: #e7e9ee;
+  --notes-accent: #2f6feb;
+  --notes-accent-text: #2a63d4;
+  --notes-accent-soft: rgba(47, 111, 235, 0.09);
+  --notes-danger: #d92d20;
+  --notes-danger-soft: rgba(217, 45, 32, 0.09);
+}
+
+[data-theme='dark'] .notes-surface {
+  --notes-panel: #14161a;
+  --notes-fill: #1d2026;
+  --notes-fill-hover: #252a31;
+  --notes-text: #e7e9ec;
+  --notes-muted: #9aa1ac;
+  --notes-hairline: #2a2e35;
+  --notes-accent: #2f6feb;
+  --notes-accent-text: #8ab4ff;
+  --notes-accent-soft: rgba(122, 166, 255, 0.13);
+  --notes-danger: #ff7a7a;
+  --notes-danger-soft: rgba(255, 122, 122, 0.14);
+}

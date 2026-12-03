@@ -14,6 +14,7 @@
     writeNoteDraft,
   } from '../lib/notes'
   import { toastStore } from '../lib/toast'
+  import './notesTheme.css'
 
   const DELETE_CONFIRM_WINDOW_MS = 4000
 
@@ -32,7 +33,6 @@
   let saving = false
   let inputEl: HTMLTextAreaElement | null = null
 
-  let query = ''
   let editingId: number | null = null
   let editingContent = ''
   let savingEditId: number | null = null
@@ -42,12 +42,7 @@
   let pendingDeleteId: number | null = null
   let pendingDeleteTimer: ReturnType<typeof setTimeout> | null = null
 
-  $: ordered = sortNotes(notes)
-  $: keyword = query.trim().toLowerCase()
-  $: visible = keyword
-    ? ordered.filter((note) => note.content.toLowerCase().includes(keyword))
-    : ordered
-  $: groups = groupNotesByDay(visible)
+  $: groups = groupNotesByDay(sortNotes(notes))
   $: hasMore = notes.length < total
 
   // 登录态就绪后拉一次；退出登录时清空，避免下一个人看到上一个人的便签。
@@ -221,7 +216,7 @@
     }
   }
 
-  // 删除不可逆（方案 A），所以第一下只把按钮变成「确认」，
+  // 删除不可逆（方案 A），所以第一下只把按钮变成「确认删除」，
   // 4 秒内再点一次才真的删。比弹确认框轻，也避免手滑。
   function requestDelete(note: Note): void {
     if (pendingDeleteId !== note.id) {
@@ -263,13 +258,13 @@
   })
 </script>
 
-<div class="notes-board" class:notes-board--page={variant === 'page'}>
+<div class="notes-board notes-surface" class:notes-board--page={variant === 'page'}>
   {#if !isAuthenticated}
     <div class="notes-gate">
       <p class="notes-gate-title">便签是私密的</p>
       <p class="notes-gate-desc">登录管理员账号后才能查看和记录。</p>
       {#if onRequestLogin}
-        <button type="button" class="notes-primary-button" on:click={() => onRequestLogin?.()}>去登录</button>
+        <button type="button" class="notes-save" on:click={() => onRequestLogin?.()}>去登录</button>
       {/if}
     </div>
   {:else}
@@ -285,42 +280,29 @@
         aria-label="新便签内容"
       ></textarea>
       <div class="notes-composer-foot">
-        <span class="notes-hint">Ctrl / ⌘ + Enter 保存</span>
+        <span class="notes-hint">⌘ / Ctrl + Enter</span>
         <button
           type="button"
-          class="notes-primary-button"
+          class="notes-save"
           on:click={() => void submit()}
           disabled={saving || draft.trim().length === 0}
         >
-          {saving ? '保存中…' : '保存'}
+          {saving ? '保存中' : '保存'}
         </button>
       </div>
     </div>
 
-    {#if ordered.length > 0}
-      <div class="notes-search">
-        <input type="search" bind:value={query} placeholder="搜索便签" aria-label="搜索便签" />
-        <span class="notes-count">{keyword ? `${visible.length} / ${total}` : `${total} 条`}</span>
-      </div>
-    {/if}
-
     {#if loadError}
       <div class="notes-error">
         <span>{loadError}</span>
-        <button type="button" class="notes-link-button" on:click={() => void load()}>重试</button>
+        <button type="button" class="notes-link" on:click={() => void load()}>重试</button>
       </div>
     {/if}
 
     {#if loading && notes.length === 0}
       <p class="notes-empty">正在加载…</p>
-    {:else if visible.length === 0}
-      <p class="notes-empty">
-        {#if ordered.length === 0}
-          还没有便签。想到什么就先记下来。
-        {:else}
-          没有匹配「{query.trim()}」的便签。
-        {/if}
-      </p>
+    {:else if notes.length === 0}
+      <p class="notes-empty">还没有便签。想到什么就先记下来。</p>
     {:else}
       {#each groups as group (group.key)}
         <section class="notes-group" aria-label={group.label}>
@@ -331,7 +313,7 @@
               {@const pinned = isPinned(note)}
               <li class="notes-item" class:is-pinned={pinned}>
                 <div class="notes-item-head">
-                  {#if pinned}<span class="notes-pin-badge">置顶</span>{/if}
+                  {#if pinned}<span class="notes-pin">置顶</span>{/if}
                   <time datetime={new Date(note.updated_at).toISOString()}>{formatTime(note.updated_at)}</time>
                 </div>
 
@@ -369,9 +351,9 @@
       {/each}
     {/if}
 
-    {#if hasMore && !keyword}
+    {#if hasMore}
       <button type="button" class="notes-more" on:click={() => void loadMore()} disabled={loadingMore}>
-        {loadingMore ? '加载中…' : `加载更早的 ${total - notes.length} 条`}
+        {loadingMore ? '加载中…' : `更早的 ${total - notes.length} 条`}
       </button>
     {/if}
   {/if}
@@ -379,21 +361,16 @@
 
 <style>
   .notes-board {
-    --notes-text: var(--card-title-color, #0f172a);
-    --notes-muted: var(--card-description-color, #475569);
-    --notes-accent: var(--theme-accent-color, #2563eb);
-    --notes-line: color-mix(in srgb, var(--notes-text) 14%, transparent);
-    --notes-soft: color-mix(in srgb, var(--notes-text) 6%, transparent);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     color: var(--notes-text);
   }
 
   .notes-board--page {
-    gap: 16px;
-    max-width: 720px;
-    min-height: calc(100dvh - 92px);
+    gap: 12px;
+    max-width: 680px;
+    min-height: calc(100dvh - 88px);
     margin: 0 auto;
   }
 
@@ -405,65 +382,64 @@
     bottom: 0;
     z-index: 2;
     margin-top: auto;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-    background: rgb(var(--card-bg-rgb, 255 255 255) / max(0.9, var(--card-bg-opacity, 0.9)));
-    backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: 0 -10px 24px rgba(15, 23, 42, 0.06);
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
+    background: var(--notes-panel);
+    box-shadow: 0 -14px 24px -18px rgba(15, 23, 42, 0.35);
   }
 
   .notes-gate {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
-    padding: 18px;
-    border: 1px dashed var(--notes-line);
-    border-radius: var(--radius-lg);
-    background: var(--notes-soft);
+    gap: 6px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--notes-fill);
   }
 
   .notes-gate-title {
     margin: 0;
-    font-size: var(--font-size-base);
+    font-size: 13px;
     font-weight: 600;
   }
 
   .notes-gate-desc {
-    margin: 0;
-    font-size: var(--font-size-sm);
+    margin: 0 0 4px;
+    font-size: 12px;
     color: var(--notes-muted);
   }
 
+  /* 输入区：整块浅色填充，无描边。 */
   .notes-composer {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 10px 10px 8px;
-    border: 1px solid var(--notes-line);
-    border-radius: var(--radius-lg);
-    background: var(--notes-soft);
-    transition: border-color var(--transition-base);
+    gap: 6px;
+    padding: 10px 11px 9px;
+    border-radius: 12px;
+    background: var(--notes-fill);
+    transition: background var(--transition-base);
   }
 
   .notes-composer:focus-within {
-    border-color: color-mix(in srgb, var(--notes-accent) 42%, transparent);
+    background: var(--notes-fill-hover);
   }
 
   .notes-composer textarea {
     width: 100%;
-    min-height: 2.4rem;
+    min-height: 2.2rem;
     padding: 0;
     border: 0;
     background: transparent;
     color: inherit;
-    font-size: var(--font-size-base);
-    line-height: 1.55;
+    font-size: 13px;
+    line-height: 1.6;
     resize: vertical;
     outline: none;
   }
 
   .notes-composer textarea::placeholder {
-    color: color-mix(in srgb, var(--notes-text) 42%, transparent);
+    color: var(--notes-muted);
+    opacity: 0.75;
   }
 
   .notes-composer-foot {
@@ -474,65 +450,35 @@
   }
 
   .notes-hint {
-    font-size: var(--font-size-xs);
+    font-size: 10px;
+    letter-spacing: 0.01em;
     color: var(--notes-muted);
-    opacity: 0.8;
-  }
-
-  .notes-primary-button {
-    padding: 6px 14px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background: var(--notes-accent);
-    color: #fff;
-    font-size: var(--font-size-sm);
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity var(--transition-fast), transform var(--transition-fast);
-  }
-
-  .notes-primary-button:hover:not(:disabled) {
-    transform: translateY(-1px);
-  }
-
-  .notes-primary-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-
-  .notes-search {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .notes-search input {
-    flex: 1;
-    min-width: 0;
-    padding: 7px 10px;
-    border: 1px solid var(--notes-line);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: inherit;
-    font-size: var(--font-size-sm);
-    outline: none;
-  }
-
-  .notes-search input:focus {
-    border-color: color-mix(in srgb, var(--notes-accent) 46%, transparent);
-  }
-
-  .notes-count {
-    flex: none;
-    font-size: var(--font-size-xs);
-    color: var(--notes-muted);
+    opacity: 0.7;
     font-variant-numeric: tabular-nums;
+  }
+
+  .notes-save {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--notes-accent);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+    cursor: pointer;
+    transition: opacity var(--transition-fast);
+  }
+
+  .notes-save:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
   }
 
   .notes-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
   }
 
   .notes-group-label {
@@ -540,13 +486,12 @@
     top: 0;
     z-index: 1;
     margin: 0;
-    padding: 4px 0;
-    font-size: var(--font-size-xs);
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    padding: 2px 0 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
     color: var(--notes-muted);
-    background: linear-gradient(to bottom, rgb(var(--card-bg-rgb, 255 255 255) / 0.92), transparent);
-    backdrop-filter: blur(2px);
+    background: var(--notes-panel);
   }
 
   .notes-group-label.hidden {
@@ -556,51 +501,45 @@
   .notes-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
+  /* 便签块：色块与背景区分，不描边。 */
   .notes-item {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 10px 12px;
-    border: 1px solid var(--notes-line);
-    border-radius: var(--radius-md);
-    background: rgb(var(--card-bg-rgb, 255 255 255) / calc(var(--card-bg-opacity, 0.9) * 0.5));
-    transition: border-color var(--transition-base), background var(--transition-base);
+    gap: 3px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--notes-fill);
+    transition: background var(--transition-fast);
   }
 
   .notes-item:hover {
-    border-color: color-mix(in srgb, var(--notes-text) 24%, transparent);
+    background: var(--notes-fill-hover);
   }
 
   .notes-item.is-pinned {
-    border-color: color-mix(in srgb, var(--notes-accent) 34%, transparent);
-    background: color-mix(
-      in srgb,
-      var(--notes-accent) 7%,
-      rgb(var(--card-bg-rgb, 255 255 255) / calc(var(--card-bg-opacity, 0.9) * 0.5))
-    );
+    background: var(--notes-accent-soft);
   }
 
   .notes-item-head {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: var(--font-size-xs);
+    min-height: 14px;
+    font-size: 10px;
     color: var(--notes-muted);
     font-variant-numeric: tabular-nums;
   }
 
-  .notes-pin-badge {
-    padding: 1px 6px;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--notes-accent) 16%, transparent);
-    color: var(--notes-accent);
+  .notes-pin {
+    color: var(--notes-accent-text);
     font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   .notes-content {
@@ -610,8 +549,8 @@
     border: 0;
     background: none;
     color: inherit;
-    font-size: var(--font-size-base);
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.65;
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -620,22 +559,23 @@
 
   .notes-item-edit {
     width: 100%;
-    min-height: 2.2rem;
-    padding: 6px 8px;
-    border: 1px solid color-mix(in srgb, var(--notes-accent) 40%, transparent);
-    border-radius: var(--radius-sm);
-    background: rgb(var(--card-bg-rgb, 255 255 255) / 0.6);
+    min-height: 2rem;
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--notes-panel);
     color: inherit;
-    font-size: var(--font-size-base);
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.65;
     resize: vertical;
-    outline: none;
+    outline: 2px solid var(--notes-accent-soft);
   }
 
-  /* 悬停才露出操作按钮；移动端没有 hover，用 :focus-within 和 (hover: none) 兜住。 */
+  /* 悬停才露出操作；移动端没有 hover，用 (hover: none) 兜住。 */
   .notes-item-actions {
     display: flex;
-    gap: 8px;
+    gap: 10px;
+    margin-top: 1px;
     opacity: 0;
     transition: opacity var(--transition-fast);
   }
@@ -646,31 +586,29 @@
   }
 
   .notes-item-actions button {
-    padding: 2px 8px;
-    border: 1px solid var(--notes-line);
-    border-radius: var(--radius-pill);
-    background: transparent;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--notes-muted);
-    font-size: var(--font-size-xs);
+    font-size: 10px;
+    line-height: 1.6;
     cursor: pointer;
-    transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+    transition: color var(--transition-fast);
   }
 
   .notes-item-actions button:hover:not(:disabled) {
     color: var(--notes-text);
-    border-color: color-mix(in srgb, var(--notes-text) 30%, transparent);
   }
 
   .notes-item-actions button.is-confirming {
-    color: #fff;
-    background: #dc2626;
-    border-color: #dc2626;
+    color: var(--notes-danger);
+    font-weight: 600;
   }
 
   .notes-empty {
     margin: 0;
-    padding: 22px 4px;
-    font-size: var(--font-size-sm);
+    padding: 20px 2px;
+    font-size: 12px;
     color: var(--notes-muted);
     text-align: center;
   }
@@ -680,19 +618,19 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 8px 10px;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, #dc2626 12%, transparent);
-    color: #b91c1c;
-    font-size: var(--font-size-sm);
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--notes-danger-soft);
+    color: var(--notes-danger);
+    font-size: 11px;
   }
 
-  .notes-link-button {
+  .notes-link {
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
-    font-size: var(--font-size-sm);
+    font-size: 11px;
     font-weight: 600;
     text-decoration: underline;
     cursor: pointer;
@@ -700,12 +638,12 @@
 
   .notes-more {
     align-self: center;
-    padding: 6px 14px;
-    border: 1px dashed var(--notes-line);
-    border-radius: var(--radius-pill);
-    background: transparent;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--notes-fill);
     color: var(--notes-muted);
-    font-size: var(--font-size-sm);
+    font-size: 10px;
     cursor: pointer;
   }
 
@@ -713,26 +651,5 @@
     .notes-item-actions {
       opacity: 1;
     }
-  }
-
-  :global([data-theme='dark']) .notes-item {
-    background: rgb(var(--card-bg-rgb, 15 23 42) / calc(var(--card-bg-opacity, 0.4) * 0.7));
-  }
-
-  :global([data-theme='dark']) .notes-item-edit {
-    background: rgb(2 6 23 / 0.42);
-  }
-
-  :global([data-theme='dark']) .notes-error {
-    color: #fca5a5;
-  }
-
-  :global([data-theme='dark']) .notes-group-label {
-    background: linear-gradient(to bottom, rgb(15 23 42 / 0.86), transparent);
-  }
-
-  :global([data-theme='dark']) .notes-board--page .notes-composer {
-    background: rgb(var(--card-bg-rgb, 15 23 42) / max(0.86, var(--card-bg-opacity, 0.4)));
-    box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.3);
   }
 </style>

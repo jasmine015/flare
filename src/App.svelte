@@ -604,6 +604,12 @@
       return
     }
 
+    // 同一个按钮负责开合：开着就收起，省掉额外的关闭入口。
+    if (notesDrawerOpen) {
+      notesDrawerOpen = false
+      return
+    }
+
     await ensureNotesDrawerComponent()
     notesDrawerOpen = true
   }
@@ -1049,7 +1055,7 @@
     {/if}
 
     {#if currentView === 'home' && canSeeHome}
-      <div style={homeBackgroundStyle}>
+      <div style={notesDrawerOpen ? `${homeBackgroundStyle}; --notes-dock-width: 300px` : homeBackgroundStyle}>
         <Home
           categories={publicData?.categories ?? []}
           bookmarks={publicData?.bookmarks ?? []}
@@ -1064,6 +1070,8 @@
           onLogout={handleLogout}
           onOpenLogin={handleOpenLogin}
           onOpenNotes={handleOpenNotes}
+          onCloseNotes={handleCloseNotesDrawer}
+          notesOpen={notesDrawerOpen}
           activeTheme={activeTheme}
           activeThemeMode={themeMode}
           onToggleTheme={handleToggleTheme}

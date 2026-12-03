@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { fly } from 'svelte/transition'
   import NotesBoard from './NotesBoard.svelte'
+  import './notesTheme.css'
 
   export let isAuthenticated = false
   export let onClose: () => void
@@ -21,118 +22,73 @@
   })
 </script>
 
-<div class="notes-drawer-root">
-  <button type="button" class="notes-drawer-backdrop" on:click={onClose} aria-label="关闭便签"></button>
+<!-- 没有遮罩：抽屉停在页面右侧的独立列里，左侧导航和内容照常可点可用。 -->
+<aside
+  class="notes-drawer notes-surface"
+  aria-label="便签"
+  transition:fly={{ x: 300, duration: 180 }}
+>
+  <button type="button" class="notes-drawer-close" on:click={onClose} aria-label="收起便签">×</button>
 
-  <aside
-    class="notes-drawer"
-    role="dialog"
-    aria-modal="true"
-    aria-label="便签"
-    transition:fly={{ x: 320, duration: 200 }}
-  >
-    <header class="notes-drawer-head">
-      <h2>便签</h2>
-      <button type="button" class="notes-drawer-close" on:click={onClose} aria-label="关闭">×</button>
-    </header>
-
-    <div class="notes-drawer-body">
-      <NotesBoard bind:this={board} variant="drawer" {isAuthenticated} {onRequestLogin} />
-    </div>
-  </aside>
-</div>
+  <div class="notes-drawer-body">
+    <NotesBoard bind:this={board} variant="drawer" {isAuthenticated} {onRequestLogin} />
+  </div>
+</aside>
 
 <style>
-  .notes-drawer-root {
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .notes-drawer-backdrop {
-    position: absolute;
-    inset: 0;
-    padding: 0;
-    border: 0;
-    background: rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(2px);
-    cursor: default;
-  }
-
   .notes-drawer {
-    position: relative;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 80;
     display: flex;
     flex-direction: column;
-    width: min(300px, 92vw);
-    height: 100%;
-    border-left: 1px solid color-mix(in srgb, var(--card-title-color, #0f172a) 12%, transparent);
-    /* 卡片透明度是给卡片用的，直接套到抽屉上会透到看不清字，
-       所以把不透明度下限抬到 0.72 再叠一层背景模糊。 */
-    background: rgb(var(--card-bg-rgb, 255 255 255) / max(0.72, var(--card-bg-opacity, 0.9)));
-    backdrop-filter: blur(20px) saturate(150%);
-    box-shadow: -18px 0 42px rgba(15, 23, 42, 0.18);
+    width: var(--notes-dock-width, 300px);
+    padding-top: env(safe-area-inset-top);
+    background: var(--notes-panel);
+    /* 用投影而不是描边分隔左右，避免出现"线框感"。 */
+    box-shadow: -18px 0 36px -24px rgba(15, 23, 42, 0.45);
   }
 
-  .notes-drawer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 14px 14px 10px;
-    border-bottom: 1px solid color-mix(in srgb, var(--card-title-color, #0f172a) 10%, transparent);
-  }
-
-  .notes-drawer-head h2 {
-    margin: 0;
-    font-size: var(--font-size-lg);
-    font-weight: 700;
-    color: var(--card-title-color, #0f172a);
-  }
-
+  /* 桌面端靠点击左侧空白 / 右上角按钮 / Esc 收起，不需要关闭键；
+     窄屏抽屉几乎铺满，必须留一个明确出口。 */
   .notes-drawer-close {
-    width: 26px;
-    height: 26px;
-    display: flex;
+    display: none;
+    position: absolute;
+    top: calc(10px + env(safe-area-inset-top));
+    right: 12px;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--card-title-color, #0f172a) 14%, transparent);
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--card-title-color, #0f172a);
+    border: 0;
+    border-radius: 8px;
+    background: var(--notes-fill);
+    color: var(--notes-muted);
     font-size: 15px;
     line-height: 1;
     cursor: pointer;
-    transition: background var(--transition-fast);
-  }
-
-  .notes-drawer-close:hover {
-    background: color-mix(in srgb, var(--card-title-color, #0f172a) 8%, transparent);
   }
 
   .notes-drawer-body {
     flex: 1;
     min-height: 0;
-    padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
-  }
-
-  :global([data-theme='dark']) .notes-drawer {
-    background: rgb(var(--card-bg-rgb, 15 23 42) / max(0.78, var(--card-bg-opacity, 0.4)));
-    border-left-color: rgba(148, 163, 184, 0.2);
-    box-shadow: -18px 0 42px rgba(0, 0, 0, 0.45);
-  }
-
-  :global([data-theme='dark']) .notes-drawer-backdrop {
-    background: rgba(2, 6, 23, 0.5);
   }
 
   @media (max-width: 799px) {
     .notes-drawer {
       width: min(340px, 100vw);
+      box-shadow: -18px 0 36px -20px rgba(15, 23, 42, 0.32);
+    }
+
+    .notes-drawer-close {
+      display: flex;
     }
   }
 </style>
