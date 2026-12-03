@@ -1,4 +1,5 @@
-import type { AdminData } from '../../shared/types'
+import type { AdminData, Note } from '../../shared/types'
+import { NOTE_LIST_LIMIT_MAX } from '../../shared/notes'
 import { api, getErrorMessage } from './api'
 import { createBackupExportArtifact, createImportSuccessMessage, type BackupSelection } from './appBackup'
 import { createImportOverwriteConfirmation, type ConfirmDialogInput } from './appConfirmDialog'
@@ -29,6 +30,19 @@ function notifyState(
 }
 
 /**
+ * 拉全量便签。分页拉完是因为便签没有「全部导出」接口，
+ * 而备份少几条比多几次请求更糟。
+ */
+async function fetchAllNotes(): Promise<Note[]> {
+  const notes: Note[] = []
+  for (;;) {
+    const result = await api.notes.list({ limit: NOTE_LIST_LIMIT_MAX, offset: notes.length })
+    notes.push(...result.notes)
+    if (result.notes.length === 0 || notes.length >= result.total) return notes
+  }
+}
+
+/**
  * Fetches the latest admin data, builds the backup JSON artifact, triggers a
  * file download, and sets the success/error state + toast.
  */
@@ -46,7 +60,14 @@ export async function exportDataToFile(
 
  try {
   const adminData = await api.admin.getData()
-  const artifact = createBackupExportArtifact(adminData, Date.now(), selection)
+  // 便签读取失败不该拖垮整个备份：书签和分类才是主体，便签缺了要明说。
+  let notes: Note[] | undefined
+  try {
+   notes = await fetchAllNotes()
+  } catch {
+   toastStore.addToast('便签读取失败，本次备份不含便签', 'info')
+  }
+  const artifact = createBackupExportArtifact(adminData, Date.now(), selection, notes)
   if (selection && artifact.payload.categories.length === 0 && artifact.payload.bookmarks.length === 0) {
    state.backupError = '请至少选择一个分类后再导出。'
    notifyState(state, onStateChange)

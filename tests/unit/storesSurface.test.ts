@@ -42,6 +42,7 @@ describe('api client surface', () => {
       'data',
       'iconify',
       'install',
+      'notes',
       'public',
       'settings',
     ])

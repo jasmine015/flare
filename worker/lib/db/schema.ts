@@ -5,7 +5,10 @@ function isRecoverableSchemaError(error: unknown): boolean {
   const normalized = message.toLowerCase()
   return (
     normalized.includes('no such column') ||
-    normalized.includes('has no column named')
+    normalized.includes('has no column named') ||
+    // 老库在装上便签功能前没有 notes 表，第一次访问要能自愈，
+    // 否则线上表现为「接口 500、本地新建的库一切正常」。
+    normalized.includes('no such table')
   )
 }
 
@@ -64,6 +67,21 @@ export async function ensureSchema(db: D1Database, force = false): Promise<void>
   stmts.push(db.prepare("CREATE INDEX IF NOT EXISTS idx_bookmarks_sort_global ON bookmarks(sort, id)"))
   stmts.push(db.prepare("CREATE INDEX IF NOT EXISTS idx_categories_sort_id ON categories(sort, id)"))
   stmts.push(db.prepare("CREATE INDEX IF NOT EXISTS idx_categories_parent_sort_id ON categories(parent_id, sort, id)"))
+
+  // 便签表。老库不会重跑 schema.sql（那只在 /install 首次安装时执行），
+  // 所以新表必须在这里补，否则线上站点一访问便签接口就是 500。
+  stmts.push(db.prepare(
+    `CREATE TABLE IF NOT EXISTS notes (
+       id          INTEGER PRIMARY KEY AUTOINCREMENT,
+       content     TEXT NOT NULL,
+       pinned      INTEGER NOT NULL DEFAULT 0,
+       color       TEXT,
+       tags        TEXT,
+       created_at  INTEGER NOT NULL,
+       updated_at  INTEGER NOT NULL
+     )`,
+  ))
+  stmts.push(db.prepare('CREATE INDEX IF NOT EXISTS idx_notes_pinned_updated ON notes(pinned DESC, updated_at DESC)'))
 
   if (stmts.length > 0) await db.batch(stmts)
 }

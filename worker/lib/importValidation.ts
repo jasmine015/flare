@@ -1,5 +1,6 @@
-import type { Bookmark, Category, ImportReq } from '../../shared/types'
+import type { Bookmark, Category, ImportReq, Note } from '../../shared/types'
 import { normalizeCategoryParentId, validateCategoryHierarchy } from '../../shared/categoryHierarchy'
+import { MAX_IMPORT_NOTES, normalizeNoteContent } from '../../shared/notes'
 import { normalizeBookmarkUrl } from '../../shared/urlPolicy'
 
 export type ImportValidationResult =
@@ -42,6 +43,23 @@ function isValidBookmark(value: unknown): value is Bookmark {
     value.url.trim().length > 0 &&
     (value.description_mode === null || value.description_mode === undefined || value.description_mode === 'always' || value.description_mode === 'hover' || value.description_mode === 'hidden') &&
     (value.is_private === undefined || value.is_private === true || value.is_private === false || value.is_private === 0 || value.is_private === 1)
+  )
+}
+
+function isValidNote(value: unknown): value is Note {
+  if (!isPlainObject(value)) return false
+  const raw = value as Record<string, unknown>
+  return (
+    Number.isInteger(raw.id) &&
+    (raw.id as number) > 0 &&
+    normalizeNoteContent(raw.content) !== null &&
+    typeof raw.created_at === 'number' &&
+    Number.isFinite(raw.created_at) &&
+    typeof raw.updated_at === 'number' &&
+    Number.isFinite(raw.updated_at) &&
+    (raw.pinned === undefined || raw.pinned === 0 || raw.pinned === 1 || raw.pinned === true || raw.pinned === false) &&
+    (raw.color === null || raw.color === undefined || typeof raw.color === 'string') &&
+    (raw.tags === null || raw.tags === undefined || typeof raw.tags === 'string')
   )
 }
 
@@ -103,9 +121,43 @@ export function validateImportPayload(body: unknown): ImportValidationResult {
   }
   const droppedBookmarks = body.bookmarks.length - normalizedBookmarks.length
 
+  // 便签是可选项：旧备份文件没有 notes 字段，此时保持库里的便签不动，
+  // 而不是按「备份里没有」理解成「用户想清空便签」。
+  let normalizedNotes: Note[] | null = null
+  if (body.notes !== undefined) {
+    if (!Array.isArray(body.notes)) {
+      return { ok: false, message: 'notes must be an array' }
+    }
+    if (body.notes.length > MAX_IMPORT_NOTES) {
+      return { ok: false, message: `too many notes, limit is ${MAX_IMPORT_NOTES}` }
+    }
+    const noteIds = new Set<number>()
+    normalizedNotes = []
+    for (const note of body.notes) {
+      if (!isValidNote(note)) {
+        return { ok: false, message: 'invalid note in payload' }
+      }
+      if (noteIds.has(note.id)) {
+        return { ok: false, message: `duplicate note id: ${note.id}` }
+      }
+      noteIds.add(note.id)
+      const raw = note as unknown as Record<string, unknown>
+      normalizedNotes.push({
+        id: note.id,
+        content: normalizeNoteContent(note.content) as string,
+        pinned: raw.pinned === true || raw.pinned === 1 ? 1 : 0,
+        color: typeof raw.color === 'string' ? raw.color : null,
+        tags: typeof raw.tags === 'string' ? raw.tags : null,
+        created_at: note.created_at,
+        updated_at: note.updated_at,
+      })
+    }
+  }
+
   if (body.settings !== undefined && !isPlainObject(body.settings)) {
     return { ok: false, message: 'invalid settings' }
   }
+
   if (body.mode !== undefined && body.mode !== 'replace' && body.mode !== 'merge') {
     return { ok: false, message: 'invalid import mode' }
   }
@@ -115,6 +167,7 @@ export function validateImportPayload(body: unknown): ImportValidationResult {
     bookmarks: normalizedBookmarks,
   }
   if (body.settings !== undefined) payload.settings = body.settings
+  if (normalizedNotes) payload.notes = normalizedNotes
   if (body.mode !== undefined) payload.mode = body.mode
   return { ok: true, payload, droppedBookmarks }
 }

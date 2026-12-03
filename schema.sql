@@ -43,6 +43,20 @@ CREATE INDEX IF NOT EXISTS idx_categories_sort ON categories(sort);
 CREATE INDEX IF NOT EXISTS idx_categories_sort_id ON categories(sort, id);
 CREATE INDEX IF NOT EXISTS idx_categories_parent_sort_id ON categories(parent_id, sort, id);
 
+-- 便签（登录后私有的速记；color / tags 为后续扩展预留，当前不启用）
+CREATE TABLE IF NOT EXISTS notes (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  content     TEXT NOT NULL,
+  pinned      INTEGER NOT NULL DEFAULT 0,
+  color       TEXT,
+  tags        TEXT,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL
+);
+
+-- 列顺序与查询的 ORDER BY 一致：置顶优先，其次按最近修改倒序。
+CREATE INDEX IF NOT EXISTS idx_notes_pinned_updated ON notes(pinned DESC, updated_at DESC);
+
 -- 全局设置（key-value，避免频繁改表结构）
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,

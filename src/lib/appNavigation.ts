@@ -1,4 +1,4 @@
-export type AppView = 'home' | 'admin' | 'login'
+export type AppView = 'home' | 'admin' | 'login' | 'notes'
 
 type HomeAccessInput = {
   publicMode: boolean | null | undefined
@@ -19,6 +19,7 @@ type HomeViewGuardInput = {
 type LocalSnapshotRevealInput = {
   booting: boolean
   adminPath: boolean
+  notesPath?: boolean
   homeView: Extract<AppView, 'home' | 'login'>
 }
 
@@ -43,5 +44,7 @@ export function shouldOpenLoginGate(input: HomeViewGuardInput): boolean {
 }
 
 export function shouldRevealHomeFromLocalSnapshot(input: LocalSnapshotRevealInput): boolean {
-  return input.booting && !input.adminPath && input.homeView === 'home'
+  // 直接打开 /notes 时不能因为本地快照可用就被拉回首页，
+  // 否则手点主屏图标进来会莫名跳走。
+  return input.booting && !input.adminPath && !input.notesPath && input.homeView === 'home'
 }

@@ -13,6 +13,9 @@
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
   export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
+  // 便签是登录后的私有功能：访客看到这个按钮只会被弹一次登录框，
+  // 所以在未登录时干脆不出现（/notes 页面本身仍会提示登录）。
+  export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
   export let topNavigation = false
 
   let showBackToTop = false
@@ -40,6 +43,10 @@
 
   function handleOpenLogin() {
     void onOpenLogin?.()
+  }
+
+  function handleOpenNotes() {
+    void onOpenNotes?.()
   }
 
   function updateBackToTopVisibility() {
@@ -108,6 +115,23 @@
   {/if}
 </div>
 
+{#if isAuthenticated && onOpenNotes}
+  <button
+    type="button"
+    class="icon-button notes-button"
+    data-testid="home-notes-button"
+    on:click={handleOpenNotes}
+    title="便签"
+    aria-label="便签"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7 4.5h6.5L18 9v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1z" />
+      <path d="M13.5 4.5V9H18" />
+      <path d="M9 13h6M9 16h4" />
+    </svg>
+  </button>
+{/if}
+
 {#if showBackToTop}
   <button
     type="button"
@@ -154,6 +178,30 @@
     fill: none;
     stroke: currentColor;
     stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* 圆角的便签按钮常驻在右下角，位置固定在「返回顶部」正上方，
+     这样返回顶部出现/消失时按钮不会跟着跳。 */
+  .notes-button {
+    position: fixed;
+    right: max(1.25rem, env(safe-area-inset-right));
+    bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 3rem);
+    z-index: 50;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: #2563eb;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+  }
+
+  .notes-button svg {
+    width: 1.3rem;
+    height: 1.3rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -224,6 +272,11 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
 
+  :global([data-theme='dark']) .notes-button {
+    color: #7dd3fc;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+  }
+
   @media (max-width: 799px) {
     .floating-actions {
       top: 1rem;
@@ -244,6 +297,13 @@
     .back-to-top-button {
       right: max(1rem, env(safe-area-inset-right));
       bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+
+    .notes-button {
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 2.7rem);
+      width: 2.5rem;
+      height: 2.5rem;
     }
   }
 </style>

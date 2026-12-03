@@ -35,6 +35,19 @@ export interface Bookmark {
 export type PublicCategory = Omit<Category, 'created_at'>
 export type PublicBookmark = Omit<Bookmark, 'created_at'>
 
+// ========== 便签 ==========
+
+// 便签是登录后私有的速记，没有公开视图：/api/notes 全量走 authRequired。
+export interface Note {
+  id: number
+  content: string
+  pinned: number // 0=普通 1=置顶
+  color: string | null // 预留：方案 A 不启用
+  tags: string | null // 预留：JSON 数组字符串
+  created_at: number
+  updated_at: number
+}
+
 // 图标获取方式
 //  direct     = 直接抓取站点 favicon（服务端解析）
 //  favicon_im = 通过 favicon.im 获取
@@ -379,6 +392,8 @@ export interface BackupData {
   categories: Category[]
   bookmarks: Bookmark[]
   settings: Settings | null
+  // 旧备份文件没有这个字段；导入时缺省表示「不动现有便签」。
+  notes?: Note[]
 }
 
 // POST /api/import —— 覆盖式导入（清空后重建分类与书签，可选应用设置）
@@ -386,16 +401,37 @@ export interface ImportReq {
   categories: Category[]
   bookmarks: Bookmark[]
   settings?: Partial<Settings>
+  notes?: Note[]
   mode?: 'replace' | 'merge'
 }
 export interface ImportResp {
   categories: number
   bookmarks: number
+  notes?: number
   data: AdminData
   mode?: 'replace' | 'merge'
   created_categories?: number
   reused_categories?: number
   skipped_bookmarks?: number
+}
+
+// ========== 便签接口契约 ==========
+
+// POST /api/notes、PUT /api/notes/:id
+export interface NoteUpsertReq {
+  content: string
+  pinned?: boolean
+}
+
+// POST /api/notes/:id/pin
+export interface NotePinReq {
+  pinned: boolean
+}
+
+// GET /api/notes?q=&limit=&offset=
+export interface NoteListResp {
+  notes: Note[]
+  total: number
 }
 
 export interface BatchDeleteReq {

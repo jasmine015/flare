@@ -1,4 +1,4 @@
-import type { AdminData, BackupData, ImportResp } from '../../shared/types'
+import type { AdminData, BackupData, ImportResp, Note } from '../../shared/types'
 import { normalizeCategoryParentId } from '../../shared/categoryHierarchy'
 
 export const BACKUP_VERSION = 2
@@ -13,6 +13,7 @@ export type BackupExportArtifact = {
 export function createBackupPayload(
   data: Pick<AdminData, 'categories' | 'bookmarks' | 'settings'>,
   exportedAt = Date.now(),
+  notes?: Note[],
 ): BackupData {
   return {
     version: BACKUP_VERSION,
@@ -20,6 +21,8 @@ export function createBackupPayload(
     categories: data.categories,
     bookmarks: data.bookmarks,
     settings: data.settings,
+    // 便签与分类无关，但属于「我的数据」：备份里带上，恢复时才能一起回来。
+    ...(notes ? { notes } : {}),
   }
 }
 
@@ -63,17 +66,22 @@ export function createBackupFileName(date = new Date()): string {
   return `cf-navs-backup-${stamp}.json`
 }
 
-export function createBackupExportMessage(payload: Pick<BackupData, 'categories' | 'bookmarks'>): string {
-  return `已导出 ${payload.categories.length} 个分类、${payload.bookmarks.length} 个书签。`
+export function createBackupExportMessage(payload: Pick<BackupData, 'categories' | 'bookmarks' | 'notes'>): string {
+  const base = `已导出 ${payload.categories.length} 个分类、${payload.bookmarks.length} 个书签`
+  // 没导便签时保持原样，避免旧文案在测试和截图里无谓地变化。
+  return payload.notes && payload.notes.length > 0
+    ? `${base}、${payload.notes.length} 条便签。`
+    : `${base}。`
 }
 
 export function createBackupExportArtifact(
   data: Pick<AdminData, 'categories' | 'bookmarks' | 'settings'>,
   exportedAt = Date.now(),
   selection?: BackupSelection,
+  notes?: Note[],
 ): BackupExportArtifact {
   const source = selection ? selectBackupSubset(data, selection) : data
-  const payload = createBackupPayload(source, exportedAt)
+  const payload = createBackupPayload(source, exportedAt, notes)
   return {
     payload,
     json: JSON.stringify(payload, null, 2),
@@ -81,6 +89,7 @@ export function createBackupExportArtifact(
     message: createBackupExportMessage(payload),
   }
 }
-export function createImportSuccessMessage(result: Pick<ImportResp, 'categories' | 'bookmarks'>): string {
-  return `导入成功：${result.categories} 个分类、${result.bookmarks} 个书签。`
+export function createImportSuccessMessage(result: Pick<ImportResp, 'categories' | 'bookmarks' | 'notes'>): string {
+  const base = `导入成功：${result.categories} 个分类、${result.bookmarks} 个书签`
+  return result.notes && result.notes > 0 ? `${base}、${result.notes} 条便签。` : `${base}。`
 }

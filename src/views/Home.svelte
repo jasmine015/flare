@@ -56,6 +56,7 @@
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
   export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
+  export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
   export let activeTheme: 'light' | 'dark' = 'light'
   export let activeThemeMode: ThemeMode = 'auto'
   export let onToggleTheme: (() => AsyncVoid) | undefined = undefined
@@ -368,6 +369,7 @@
     {onSwitchToAdmin}
     {onLogout}
     {onOpenLogin}
+    {onOpenNotes}
     topNavigation={isTopNavigation}
   />
 

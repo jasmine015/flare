@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { ErrCode, type ImportReq, type ImportResp } from '../../shared/types'
 import { invalidatePublicDataCache, invalidateSiteConfigCache } from '../lib/cache'
-import { getSettings, importData, listBookmarks, listCategories, touchDataVersion } from '../lib/db'
+import { getSettings, appendNotes, importData, listBookmarks, listCategories, replaceNotes, touchDataVersion } from '../lib/db'
 import { mergeImportData } from '../lib/db/importMerge'
 import { validateImportPayload } from '../lib/importValidation'
 import { fail, ok } from '../lib/response'
@@ -29,6 +29,13 @@ dataRoutes.post('/import', async (c) => {
     })
     const settings = await getSettings(c.env.DB)
     const version = await touchDataVersion(c.env.DB)
+    // 便签与分类/书签没有关联，单独处理：备份里没带便签就完全不动库里的便签，
+    // 免得一份只含书签的旧备份把用户正在记的东西一起清掉。
+    const notesImported = payload.notes
+      ? await (payload.mode === 'merge'
+        ? appendNotes(c.env.DB, payload.notes)
+        : replaceNotes(c.env.DB, payload.notes))
+      : undefined
     const data = {
       categories: result.importedCategories,
       bookmarks: result.importedBookmarks,
@@ -47,6 +54,7 @@ dataRoutes.post('/import', async (c) => {
       reused_categories: merged?.reusedCategories ?? 0,
       // 合并模式跳过的重复链接，加上校验阶段因协议不合规被丢弃的条数。
       skipped_bookmarks: (merged?.skippedBookmarks ?? 0) + validation.droppedBookmarks,
+      notes: notesImported,
     }))
   } catch {
     return c.json(fail(ErrCode.SERVER_ERROR, 'failed to import data'))

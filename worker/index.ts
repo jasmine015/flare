@@ -14,6 +14,7 @@ import errorReportRoutes from './routes/errorReport'
 import faviconRoutes from './routes/favicon'
 import installRoutes from './routes/install'
 import { iconRoutes } from './routes/icon'
+import notesRoutes from './routes/notes'
 import publicRoutes from './routes/public'
 import settingsRoutes from './routes/settings'
 import type { HonoEnv } from './types'
@@ -64,6 +65,12 @@ app.route('/api', iconRoutes)
 app.use('/api/settings', authRequired)
 app.use('/api/settings/*', authRequired)
 app.route('/api/settings', settingsRoutes)
+
+// 便签是纯私有数据，必须两条路径都鉴权：漏了通配符边界，
+// 站点就是「任何人可读全部便签」。也绝不能挂进 /api/public/data。
+app.use('/api/notes', authRequired)
+app.use('/api/notes/*', authRequired)
+app.route('/api/notes', notesRoutes)
 
 app.use('/api/import', authRequired)
 app.route('/api', dataRoutes)
