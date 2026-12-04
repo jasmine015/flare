@@ -102,6 +102,16 @@ describe('notes data access', () => {
     expect(statements[0].params).toEqual([0, expect.any(Number), 7])
   })
 
+  it('does not touch updated_at when only the color changes', async () => {
+    const { db, statements } = createFakeDb({ first: () => noteRow })
+
+    await updateNote(db, 7, { color: 'yellow' })
+
+    expect(statements[0].sql).toContain('color = ?')
+    expect(statements[0].sql).not.toContain('updated_at = ?')
+    expect(statements[0].params).toEqual(['yellow', 7])
+  })
+
   it('reports whether a delete actually hit a row', async () => {
     const missing = createFakeDb({ run: () => 0 })
     expect(await deleteNote(missing.db, 99)).toBe(false)

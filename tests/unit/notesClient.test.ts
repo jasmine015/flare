@@ -6,10 +6,12 @@ import {
   clearNoteDraft,
   formatNoteDateTime,
   isPinned,
+  noteColorToken,
   readNoteDraft,
   removeNote,
   sortNotes,
   splitByPin,
+  splitNoteLinks,
   upsertNote,
   writeNoteDraft,
 } from '../../src/lib/notes'
@@ -129,9 +131,46 @@ describe('note draft storage', () => {
     expect(readNoteDraft(storage)).toBe('')
   })
 
+  it('normalizes unknown or empty color values back to the default token', () => {
+    expect(noteColorToken({ color: null })).toBe('default')
+    expect(noteColorToken({ color: '  ' })).toBe('default')
+    expect(noteColorToken({ color: '#ff0000' })).toBe('default')
+    expect(noteColorToken({ color: 'YELLOW' })).toBe('yellow')
+  })
+
+  it('splits urls out of note content and leaves everything else as text', () => {
+    const segments = splitNoteLinks('参考资料 https://example.com/a?b=1 明天再看')
+
+    expect(segments).toEqual([
+      { type: 'text', value: '参考资料 ' },
+      { type: 'link', value: 'https://example.com/a?b=1', href: 'https://example.com/a?b=1' },
+      { type: 'text', value: ' 明天再看' },
+    ])
+  })
+
+  it('drops trailing punctuation but keeps balanced brackets in urls', () => {
+    expect(splitNoteLinks('看这个 https://example.com/x。')).toEqual([
+      { type: 'text', value: '看这个 ' },
+      { type: 'link', value: 'https://example.com/x', href: 'https://example.com/x' },
+      { type: 'text', value: '。' },
+    ])
+
+    expect(splitNoteLinks('https://en.wikipedia.org/wiki/Foo_(bar)')[0]).toEqual({
+      type: 'link',
+      value: 'https://en.wikipedia.org/wiki/Foo_(bar)',
+      href: 'https://en.wikipedia.org/wiki/Foo_(bar)',
+    })
+  })
+
+  it('never turns non-http schemes or bare protocols into links', () => {
+    expect(splitNoteLinks('javascript:alert(1)')).toEqual([
+      { type: 'text', value: 'javascript:alert(1)' },
+    ])
+    expect(splitNoteLinks('https://')).toEqual([{ type: 'text', value: 'https://' }])
+  })
+
   it('degrades quietly when storage is unavailable', () => {
     const failing = {
-      ...createMemoryStorage(),
       getItem: () => {
         throw new Error('denied')
       },

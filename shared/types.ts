@@ -42,7 +42,7 @@ export interface Note {
   id: number
   content: string
   pinned: number // 0=普通 1=置顶
-  color: string | null // 预留：方案 A 不启用
+  color: string | null // 底色令牌：default/yellow/green/blue/pink/stone，null 等同于 default
   tags: string | null // 预留：JSON 数组字符串
   // 手动排序序号：置顶段与普通段各自有序，越小越靠前。
   // 旧备份文件没有这个字段，读取时按 0 处理。
@@ -424,6 +424,13 @@ export interface ImportResp {
 export interface NoteUpsertReq {
   content: string
   pinned?: boolean
+}
+
+// PUT /api/notes/:id —— 字段都可选，只更新传上来的那些
+export interface NoteUpdateReq {
+  content?: string
+  pinned?: boolean
+  color?: string | null
 }
 
 // POST /api/notes/:id/pin

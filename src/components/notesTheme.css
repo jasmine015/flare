@@ -19,6 +19,25 @@
   --notes-accent-soft: rgba(47, 111, 235, 0.09);
   --notes-danger: #d92d20;
   --notes-danger-soft: rgba(217, 45, 32, 0.09);
+
+  /* 五档底色：卡片用低饱和填充，色点同色系再深一档，
+     这样在浅底上能同时看清「这张卡什么颜色」和「色点在哪」。 */
+  --notes-tint-yellow: #fbf5e2;
+  --notes-tint-yellow-hover: #f7efd5;
+  --notes-swatch-yellow: #e8d9ac;
+  --notes-tint-green: #eef6f0;
+  --notes-tint-green-hover: #e5f0e8;
+  --notes-swatch-green: #c9e0cf;
+  --notes-tint-blue: #eaf1fb;
+  --notes-tint-blue-hover: #e0eaf8;
+  --notes-swatch-blue: #c6d7ef;
+  --notes-tint-pink: #fbeef0;
+  --notes-tint-pink-hover: #f7e4e7;
+  --notes-swatch-pink: #eecbd2;
+  --notes-tint-stone: #eceff4;
+  --notes-tint-stone-hover: #e3e8ee;
+  --notes-swatch-stone: #cdd5e0;
+  --notes-swatch-default: #e4e7ea;
 }
 
 [data-theme='dark'] .notes-surface {
@@ -33,4 +52,22 @@
   --notes-accent-soft: rgba(122, 166, 255, 0.13);
   --notes-danger: #ff7a7a;
   --notes-danger-soft: rgba(255, 122, 122, 0.14);
+
+  /* 暗色下把浅色压到 8% 明度附近：既保住色相，又不刺眼。 */
+  --notes-tint-yellow: #2a2418;
+  --notes-tint-yellow-hover: #332c1c;
+  --notes-swatch-yellow: #6b5827;
+  --notes-tint-green: #1c2a20;
+  --notes-tint-green-hover: #223326;
+  --notes-swatch-green: #35543c;
+  --notes-tint-blue: #1b2430;
+  --notes-tint-blue-hover: #212d3c;
+  --notes-swatch-blue: #2f4560;
+  --notes-tint-pink: #2b1f23;
+  --notes-tint-pink-hover: #35262a;
+  --notes-swatch-pink: #553540;
+  --notes-tint-stone: #232830;
+  --notes-tint-stone-hover: #2a303a;
+  --notes-swatch-stone: #3a4351;
+  --notes-swatch-default: #33383f;
 }

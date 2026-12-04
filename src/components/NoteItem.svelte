@@ -2,7 +2,13 @@
   import { tick } from 'svelte'
   import type { Note } from '../../shared/types'
   import { MAX_NOTE_CONTENT_LENGTH } from '../../shared/notes'
-  import { formatNoteDateTime, isPinned } from '../lib/notes'
+  import {
+    NOTE_COLOR_OPTIONS,
+    formatNoteDateTime,
+    isPinned,
+    noteColorToken,
+    splitNoteLinks,
+  } from '../lib/notes'
 
   export let note: Note
   export let editing = false
@@ -14,6 +20,7 @@
   export let onCancel: () => void
   export let onTogglePin: () => void
   export let onDelete: () => void
+  export let onSetColor: (color: string | null) => void
 
   let value = note.content
   let textarea: HTMLTextAreaElement | null = null
@@ -22,6 +29,9 @@
   $: pinned = isPinned(note)
   $: timestamp = formatNoteDateTime(note.updated_at)
   $: rows = Math.min(10, Math.max(2, value.split('\n').length))
+  $: colorToken = noteColorToken(note)
+  // 只在非编辑态切分：编辑态展示的是 textarea，算它没意义。
+  $: segments = editing ? [] : splitNoteLinks(note.content)
 
   // 进入编辑时同步一次内容并抢焦点；编辑过程中不再覆盖用户正在输入的值。
   $: if (editing && !wasEditing) {
@@ -49,9 +59,32 @@
       commit()
     }
   }
+
+  // 点正文进编辑，但点链接要放行给浏览器（否则「看得到点不动」）。
+  function handleContentClick(event: MouseEvent): void {
+    if ((event.target as HTMLElement | null)?.closest('a')) return
+    onEdit()
+  }
+
+  function handleContentKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    if ((event.target as HTMLElement | null)?.closest('a')) return
+    event.preventDefault()
+    onEdit()
+  }
+
+  function pickColor(token: string): void {
+    onSetColor(token === 'default' ? null : token)
+  }
 </script>
 
-<li class="notes-item" class:is-pinned={pinned} data-sortable-item data-sort-id={note.id}>
+<li
+  class="notes-item"
+  class:is-pinned={pinned}
+  data-sortable-item
+  data-sort-id={note.id}
+  data-color={colorToken}
+>
   <!-- 这一行同时是拖拽手柄：按住日期时间即可上下拖动，按钮本身不触发拖拽。 -->
   <div class="notes-item-head" data-drag-handle>
     <time datetime={new Date(note.updated_at).toISOString()}>{timestamp}</time>
@@ -97,8 +130,42 @@
       on:keydown={handleKeydown}
     ></textarea>
   {:else}
-    <button type="button" class="notes-content" on:click={onEdit}>{note.content}</button>
+    <div
+      class="notes-content"
+      role="button"
+      tabindex="0"
+      aria-label="编辑便签"
+      on:click={handleContentClick}
+      on:keydown={handleContentKeydown}
+    >
+      {#each segments as segment}
+        {#if segment.type === 'link'}
+          <a
+            class="notes-url"
+            href={segment.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            on:click|stopPropagation
+          >{segment.value}</a>
+        {:else}{segment.value}{/if}
+      {/each}
+    </div>
   {/if}
+
+  <div class="notes-swatches">
+    {#each NOTE_COLOR_OPTIONS as option}
+      <button
+        type="button"
+        class="notes-swatch"
+        class:is-active={option.token === colorToken}
+        style={`--swatch: var(--notes-swatch-${option.token})`}
+        title={option.label}
+        aria-label={`底色：${option.label}`}
+        aria-pressed={option.token === colorToken}
+        on:click={() => pickColor(option.token)}
+      ></button>
+    {/each}
+  </div>
 </li>
 
 <style>
@@ -106,17 +173,55 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 6px 8px 8px;
+    padding: 6px 8px 6px;
     border-radius: 10px;
-    background: var(--notes-fill);
+    background: var(--note-bg, var(--notes-fill));
     transition: background var(--transition-fast);
   }
 
-  .notes-item:hover {
+  /* 置顶只用一层极淡的强调色提示；一旦选了底色，底色优先——
+     分组已经把置顶段和普通段分开了，没必要双重标记。 */
+  .notes-item.is-pinned {
+    background: var(--note-bg, var(--notes-accent-soft));
+  }
+
+  .notes-item[data-color='yellow'] {
+    --note-bg: var(--notes-tint-yellow);
+  }
+  .notes-item[data-color='green'] {
+    --note-bg: var(--notes-tint-green);
+  }
+  .notes-item[data-color='blue'] {
+    --note-bg: var(--notes-tint-blue);
+  }
+  .notes-item[data-color='pink'] {
+    --note-bg: var(--notes-tint-pink);
+  }
+  .notes-item[data-color='stone'] {
+    --note-bg: var(--notes-tint-stone);
+  }
+
+  .notes-item[data-color='yellow']:hover {
+    --note-bg: var(--notes-tint-yellow-hover);
+  }
+  .notes-item[data-color='green']:hover {
+    --note-bg: var(--notes-tint-green-hover);
+  }
+  .notes-item[data-color='blue']:hover {
+    --note-bg: var(--notes-tint-blue-hover);
+  }
+  .notes-item[data-color='pink']:hover {
+    --note-bg: var(--notes-tint-pink-hover);
+  }
+  .notes-item[data-color='stone']:hover {
+    --note-bg: var(--notes-tint-stone-hover);
+  }
+
+  .notes-item[data-color='default']:hover {
     background: var(--notes-fill-hover);
   }
 
-  .notes-item.is-pinned {
+  .notes-item.is-pinned[data-color='default']:hover {
     background: var(--notes-accent-soft);
   }
 
@@ -194,15 +299,27 @@
     display: block;
     width: 100%;
     padding: 0 2px;
-    border: 0;
-    background: none;
-    color: inherit;
+    margin: 0;
     font-size: 13px;
     line-height: 1.65;
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     cursor: text;
+  }
+
+  /* 链接是正文里唯一「可点即跳」的东西，所以给一点颜色 + 下划线，
+     让它在视觉上就区别于旁边的文字。 */
+  .notes-url {
+    color: var(--notes-accent-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .notes-url:hover {
+    text-decoration-thickness: 2px;
   }
 
   .notes-item-edit {
@@ -218,6 +335,59 @@
     line-height: 1.65;
     resize: vertical;
     outline: 2px solid var(--notes-accent-soft);
+  }
+
+  /* 色点：常驻不隐藏。藏起来就成了「要先用鼠标找」，与「一键换色」矛盾；
+     尺寸压到 11px 让它足够安静。 */
+  .notes-swatches {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 2px 0;
+  }
+
+  .notes-swatch {
+    width: 15px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .notes-swatch::before {
+    content: '';
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .notes-swatch:hover::before {
+    transform: scale(1.15);
+  }
+
+  .notes-swatch.is-active::before {
+    box-shadow:
+      inset 0 0 0 1px rgba(15, 23, 42, 0.1),
+      0 0 0 1.5px var(--notes-panel),
+      0 0 0 3px var(--notes-text);
+  }
+
+  .notes-swatch:focus-visible {
+    outline: none;
+  }
+
+  .notes-swatch:focus-visible::before {
+    box-shadow:
+      0 0 0 1.5px var(--notes-panel),
+      0 0 0 3px var(--notes-accent);
   }
 
   @media (hover: none) {

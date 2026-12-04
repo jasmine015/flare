@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
-import { ErrCode, type NotePinReq, type NoteUpsertReq, type SortReq } from '../../shared/types'
-import { NOTE_LIST_LIMIT_MAX, normalizeNoteContent } from '../../shared/notes'
+import { ErrCode, type NotePinReq, type NoteUpdateReq, type NoteUpsertReq, type SortReq } from '../../shared/types'
+import { NOTE_LIST_LIMIT_MAX, normalizeNoteContent, parseNoteColor } from '../../shared/notes'
 import { createNote, deleteNote, listNotes, reorderNotes, updateNote } from '../lib/db'
 import { fail, ok } from '../lib/response'
 import { badRequest, parseId, parseSortIds, readJson } from '../lib/routeHelpers'
@@ -66,7 +66,7 @@ notesRoutes.put('/:id', async (c) => {
   const id = parseId(c)
   if (id == null) return badRequest(c, 'invalid note id')
 
-  const body = await readJson<NoteUpsertReq>(c)
+  const body = await readJson<NoteUpdateReq>(c)
   if (!body || typeof body !== 'object') return badRequest(c, 'invalid note payload')
 
   // 只改传上来的字段：正文为空字符串视为「清空正文」，这是不合法的，
@@ -74,12 +74,22 @@ notesRoutes.put('/:id', async (c) => {
   const hasContent = body.content !== undefined
   const content = hasContent ? normalizeNoteContent(body.content) : null
   if (hasContent && content === null) return badRequest(c, 'invalid note content')
-  if (!hasContent && body.pinned === undefined) return badRequest(c, 'nothing to update')
+
+  const hasColor = body.color !== undefined
+  let color: string | null = null
+  if (hasColor) {
+    const parsed = parseNoteColor(body.color)
+    if (!parsed.ok) return badRequest(c, 'invalid note color')
+    color = parsed.value
+  }
+
+  if (!hasContent && body.pinned === undefined && !hasColor) return badRequest(c, 'nothing to update')
 
   try {
     const note = await updateNote(c.env.DB, id, {
       ...(hasContent ? { content: content as string } : {}),
       ...(body.pinned === undefined ? {} : { pinned: body.pinned === true }),
+      ...(hasColor ? { color } : {}),
     })
     if (!note) return c.json(fail(ErrCode.NOT_FOUND, 'note not found'))
     return c.json(ok(note))

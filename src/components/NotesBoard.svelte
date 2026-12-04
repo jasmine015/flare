@@ -205,6 +205,22 @@
     }
   }
 
+  async function setColor(note: Note, nextColor: string | null): Promise<void> {
+    const current = note.color ?? null
+    if (current === nextColor) return
+
+    const previous = notes
+    // 换底色不动 updated_at：它只是外观偏好，不该把旧便签顶成今天。
+    notes = notes.map((item) => (item.id === note.id ? { ...item, color: nextColor } : item))
+    try {
+      const updated = await api.notes.update(note.id, { color: nextColor })
+      notes = upsertNote(notes, updated)
+    } catch (error) {
+      notes = previous
+      toastStore.addToast(getErrorMessage(error), 'error')
+    }
+  }
+
   // 删除不可逆（方案 A），所以第一下只把叉变成红色确认态，
   // 4 秒内再点一次才真的删。比弹确认框轻，也避免手滑。
   function requestDelete(note: Note): void {
@@ -331,6 +347,7 @@
               onCancel={cancelEdit}
               onTogglePin={() => void togglePin(note)}
               onDelete={() => requestDelete(note)}
+              onSetColor={(color) => void setColor(note, color)}
             />
           {/each}
         </ul>
@@ -359,6 +376,7 @@
               onCancel={cancelEdit}
               onTogglePin={() => void togglePin(note)}
               onDelete={() => requestDelete(note)}
+              onSetColor={(color) => void setColor(note, color)}
             />
           {/each}
         </ul>

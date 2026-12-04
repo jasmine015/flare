@@ -74,6 +74,7 @@ export async function createNote(db: D1Database, content: string, pinned = false
 export interface NoteUpdatePatch {
   content?: string
   pinned?: boolean
+  color?: string | null
 }
 
 export async function updateNote(db: D1Database, id: number, patch: NoteUpdatePatch): Promise<Note | null> {
@@ -88,10 +89,16 @@ export async function updateNote(db: D1Database, id: number, patch: NoteUpdatePa
     assignments.push('pinned = ?')
     params.push(patch.pinned ? 1 : 0)
   }
-  // 只有置顶状态时也要刷新 updated_at：用户看到的是「最近改动」，
-  // 置顶本身就是一次有意义的改动。
-  assignments.push('updated_at = ?')
-  params.push(Date.now())
+  if (patch.color !== undefined) {
+    assignments.push('color = ?')
+    params.push(patch.color)
+  }
+  // 只有置顶 / 改正文时刷新 updated_at：用户看到的就是这次「改动」。
+  // 换底色属于外观偏好，不该把一个三天前的便签顶成今天。
+  if (patch.content !== undefined || patch.pinned !== undefined) {
+    assignments.push('updated_at = ?')
+    params.push(Date.now())
+  }
   params.push(id)
 
   return await withSchemaRetry(db, async () => (

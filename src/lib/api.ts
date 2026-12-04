@@ -22,6 +22,7 @@ import {
   type LoginResp,
   type Note,
   type NoteListResp,
+  type NoteUpdateReq,
   type NoteUpsertReq,
   type PublicData,
   type Settings,
@@ -416,7 +417,7 @@ export const notesApi = {
   list: (query: NoteListQuery = {}) =>
     request<NoteListResp>(buildNoteListPath(query), { auth: true, cache: 'no-store', headers: NO_CACHE_HEADERS }),
   create: (payload: NoteUpsertReq) => jsonRequest<Note>('/notes', 'POST', payload, true),
-  update: (id: number, payload: NoteUpsertReq) => jsonRequest<Note>(`/notes/${id}`, 'PUT', payload, true),
+  update: (id: number, payload: NoteUpdateReq) => jsonRequest<Note>(`/notes/${id}`, 'PUT', payload, true),
   setPinned: (id: number, pinned: boolean) => jsonRequest<Note>(`/notes/${id}/pin`, 'POST', { pinned }, true),
   sort: (ids: number[]) => jsonRequest<null>('/notes/sort', 'POST', { ids }, true),
   remove: (id: number) => request<null>(`/notes/${id}`, { method: 'DELETE', auth: true }),
