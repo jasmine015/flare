@@ -20,6 +20,10 @@ import {
   type InstallStatusResp,
   type LoginReq,
   type LoginResp,
+  type Note,
+  type NoteListResp,
+  type NoteUpdateReq,
+  type NoteUpsertReq,
   type PublicData,
   type Settings,
   type SettingsUpdateReq,
@@ -392,6 +396,33 @@ export const iconifyApi = {
   search: (query: string) => request<IconifySearchResp>(`/iconify-search?query=${encodeURIComponent(query)}`, { auth: true }),
 }
 
+export interface NoteListQuery {
+  q?: string
+  limit?: number
+  offset?: number
+}
+
+function buildNoteListPath(query: NoteListQuery): string {
+  const params = new URLSearchParams()
+  const keyword = query.q?.trim()
+  if (keyword) params.set('q', keyword)
+  if (query.limit != null) params.set('limit', String(query.limit))
+  if (query.offset != null && query.offset > 0) params.set('offset', String(query.offset))
+  const search = params.toString()
+  return search ? `/notes?${search}` : '/notes'
+}
+
+export const notesApi = {
+  // 便签是私有数据：每个请求都必须带 token，失败时按 401 处理登录态。
+  list: (query: NoteListQuery = {}) =>
+    request<NoteListResp>(buildNoteListPath(query), { auth: true, cache: 'no-store', headers: NO_CACHE_HEADERS }),
+  create: (payload: NoteUpsertReq) => jsonRequest<Note>('/notes', 'POST', payload, true),
+  update: (id: number, payload: NoteUpdateReq) => jsonRequest<Note>(`/notes/${id}`, 'PUT', payload, true),
+  setPinned: (id: number, pinned: boolean) => jsonRequest<Note>(`/notes/${id}/pin`, 'POST', { pinned }, true),
+  sort: (ids: number[]) => jsonRequest<null>('/notes/sort', 'POST', { ids }, true),
+  remove: (id: number) => request<null>(`/notes/${id}`, { method: 'DELETE', auth: true }),
+}
+
 export const settingsApi = {
   update: (payload: SettingsUpdateReq) => jsonRequest<Settings>('/settings', 'PUT', payload, true),
 }
@@ -412,6 +443,7 @@ export const api = {
   auth: authApi,
   categories: categoriesApi,
   bookmarks: bookmarksApi,
+  notes: notesApi,
   iconify: iconifyApi,
   settings: settingsApi,
   data: dataApi,

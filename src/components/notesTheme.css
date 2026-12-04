@@ -1,0 +1,73 @@
+/* 便签区域固定使用中性灰阶，跟随亮/暗模式但不吃主题主色。
+   原因：主题卡片色是「半透明 + 可调透明度」的，直接套到便签上，
+   暗色主题会出现「浅底浅字」。便签是隐私速记，可读性优先于跟皮肤。
+   对比度（WCAG AA 正文 ≥4.5:1）：
+   - #1C1F26 on #F3F4F6 = 15.4:1
+   - #5F6673 on #F3F4F6 = 5.6:1
+   - #8AB4FF on #1D2026 = 7.6:1
+   - #FFFFFF on #2F6FEB = 4.6:1 */
+
+.notes-surface {
+  --notes-panel: #ffffff;
+  --notes-fill: #f3f4f6;
+  --notes-fill-hover: #eceef1;
+  --notes-text: #1c1f26;
+  --notes-muted: #5f6673;
+  --notes-hairline: #e7e9ee;
+  --notes-accent: #2f6feb;
+  --notes-accent-text: #2a63d4;
+  --notes-accent-soft: rgba(47, 111, 235, 0.09);
+  --notes-danger: #d92d20;
+  --notes-danger-soft: rgba(217, 45, 32, 0.09);
+
+  /* 五档底色：卡片用低饱和填充，色点同色系再深一档，
+     这样在浅底上能同时看清「这张卡什么颜色」和「色点在哪」。 */
+  --notes-tint-yellow: #fbf5e2;
+  --notes-tint-yellow-hover: #f7efd5;
+  --notes-swatch-yellow: #e8d9ac;
+  --notes-tint-green: #eef6f0;
+  --notes-tint-green-hover: #e5f0e8;
+  --notes-swatch-green: #c9e0cf;
+  --notes-tint-blue: #eaf1fb;
+  --notes-tint-blue-hover: #e0eaf8;
+  --notes-swatch-blue: #c6d7ef;
+  --notes-tint-pink: #fbeef0;
+  --notes-tint-pink-hover: #f7e4e7;
+  --notes-swatch-pink: #eecbd2;
+  --notes-tint-stone: #eceff4;
+  --notes-tint-stone-hover: #e3e8ee;
+  --notes-swatch-stone: #cdd5e0;
+  --notes-swatch-default: #e4e7ea;
+}
+
+[data-theme='dark'] .notes-surface {
+  --notes-panel: #14161a;
+  --notes-fill: #1d2026;
+  --notes-fill-hover: #252a31;
+  --notes-text: #e7e9ec;
+  --notes-muted: #9aa1ac;
+  --notes-hairline: #2a2e35;
+  --notes-accent: #2f6feb;
+  --notes-accent-text: #8ab4ff;
+  --notes-accent-soft: rgba(122, 166, 255, 0.13);
+  --notes-danger: #ff7a7a;
+  --notes-danger-soft: rgba(255, 122, 122, 0.14);
+
+  /* 暗色下把浅色压到 8% 明度附近：既保住色相，又不刺眼。 */
+  --notes-tint-yellow: #2a2418;
+  --notes-tint-yellow-hover: #332c1c;
+  --notes-swatch-yellow: #6b5827;
+  --notes-tint-green: #1c2a20;
+  --notes-tint-green-hover: #223326;
+  --notes-swatch-green: #35543c;
+  --notes-tint-blue: #1b2430;
+  --notes-tint-blue-hover: #212d3c;
+  --notes-swatch-blue: #2f4560;
+  --notes-tint-pink: #2b1f23;
+  --notes-tint-pink-hover: #35262a;
+  --notes-swatch-pink: #553540;
+  --notes-tint-stone: #232830;
+  --notes-tint-stone-hover: #2a303a;
+  --notes-swatch-stone: #3a4351;
+  --notes-swatch-default: #33383f;
+}

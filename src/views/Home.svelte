@@ -56,6 +56,9 @@
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
   export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
+  export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
+  export let onCloseNotes: (() => AsyncVoid) | undefined = undefined
+  export let notesOpen = false
   export let activeTheme: 'light' | 'dark' = 'light'
   export let activeThemeMode: ThemeMode = 'auto'
   export let onToggleTheme: (() => AsyncVoid) | undefined = undefined
@@ -336,6 +339,34 @@
     scheduleActiveRootUpdate()
   })
 
+  // 空白区域点击开合便签：只要点到的不是可交互元素，就当作开合指令。
+  // 卡片、链接、按钮、输入框照常工作；拖拽排序（位移超过阈值）和选中文字
+  // 后的那次 click 都不算点击。
+  let pointerOrigin: { x: number; y: number } | null = null
+
+  function handleShellPointerDown(event: PointerEvent): void {
+    pointerOrigin = { x: event.clientX, y: event.clientY }
+  }
+
+  function handleShellClick(event: MouseEvent): void {
+    if (!isAuthenticated || event.defaultPrevented || event.button !== 0) return
+    if (window.getSelection()?.toString()) return
+
+    if (pointerOrigin) {
+      const moved = Math.hypot(event.clientX - pointerOrigin.x, event.clientY - pointerOrigin.y)
+      pointerOrigin = null
+      if (moved > 8) return
+    }
+
+    const target = event.target as HTMLElement | null
+    if (!target) return
+    // 「实质性交互元素」：链接、按钮、表单控件、可编辑区、书签卡片一律放行。
+    if (target.closest('a, button, input, textarea, select, label, summary, [role="button"], [contenteditable="true"]')) return
+
+    if (notesOpen) void onCloseNotes?.()
+    else void onOpenNotes?.()
+  }
+
   onDestroy(() => {
     if (typeof window !== 'undefined' && searchFilterTimer) {
       window.clearTimeout(searchFilterTimer)
@@ -353,11 +384,15 @@
   <meta name="description" content={pageDescription} />
 </svelte:head>
 
+<!-- 空白区点击只是指针捷径，键盘用户有右上角按钮和 Esc，故不补 keydown。 -->
+<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 <div
   class="home-shell"
   class:top-navigation-layout={isTopNavigation}
   class:persistent-left-navigation={navigation.position === 'left' && navigation.always_expanded && persistentLeftExpanded}
   style={homeShellStyle}
+  on:pointerdown={handleShellPointerDown}
+  on:click={handleShellClick}
 >
   <HomeFloatingActions
     {isAuthenticated}
@@ -368,6 +403,8 @@
     {onSwitchToAdmin}
     {onLogout}
     {onOpenLogin}
+    {onOpenNotes}
+    {notesOpen}
     topNavigation={isTopNavigation}
   />
 
@@ -603,6 +640,13 @@
   @media (min-width: 800px) {
     .home-shell.persistent-left-navigation {
       padding-left: calc(var(--toc-expanded-width) + 12px + var(--content-margin-x, 0px));
+    }
+
+    /* 便签抽屉占右栏时，首页内容整体左移，卡片重新流式排列，
+       而不是被抽屉盖住一截。--notes-dock-width 由 App 在展开时写入。 */
+    .home-shell {
+      padding-right: calc(1.5rem + var(--content-margin-x, 0px) + var(--notes-dock-width, 0px));
+      transition: padding-right var(--transition-base);
     }
   }
 

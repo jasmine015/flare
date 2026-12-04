@@ -13,6 +13,10 @@
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
   export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
+  // 便签是登录后的私有功能：访客看到这个按钮只会被弹一次登录框，
+  // 所以在未登录时干脆不出现（/notes 页面本身仍会提示登录）。
+  export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
+  export let notesOpen = false
   export let topNavigation = false
 
   let showBackToTop = false
@@ -42,6 +46,10 @@
     void onOpenLogin?.()
   }
 
+  function handleOpenNotes() {
+    void onOpenNotes?.()
+  }
+
   function updateBackToTopVisibility() {
     showBackToTop = window.scrollY > BACK_TO_TOP_VISIBILITY_OFFSET
   }
@@ -60,6 +68,24 @@
 </script>
 
 <div class="floating-actions" class:below-top-navigation={topNavigation}>
+  {#if isAuthenticated && onOpenNotes}
+    <button
+      type="button"
+      class="icon-button notes-button"
+      class:is-open={notesOpen}
+      data-testid="home-notes-button"
+      on:click={handleOpenNotes}
+      title={notesOpen ? '收起便签' : '便签'}
+      aria-label={notesOpen ? '收起便签' : '便签'}
+      aria-expanded={notesOpen}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 4.6h6.6L18 8.9v10.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5.6a1 1 0 0 1 1-1z" />
+        <path d="M13.4 4.6v4.3H18" />
+        <path d="M9 13h6M9 16h4" />
+      </svg>
+    </button>
+  {/if}
   <button
     type="button"
     class="icon-button theme-toggle-button"
@@ -127,10 +153,12 @@
   .floating-actions {
     position: fixed;
     top: 1.25rem;
-    right: 1.25rem;
+    /* 便签抽屉展开时整组按钮跟着让位，不被抽屉盖住。 */
+    right: calc(1.25rem + var(--notes-dock-width, 0px));
     z-index: 70;
     display: flex;
     gap: 0.5rem;
+    transition: right var(--transition-base);
   }
 
   /* 顶部导航模式：与固定导航栏（top:12px、高 52px）首行垂直居中对齐。
@@ -156,6 +184,28 @@
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+
+  /* 圆角的便签按钮常驻在右下角，位置固定在「返回顶部」正上方，
+     这样返回顶部出现/消失时按钮不会跟着跳。 */
+  /* 便签按钮并入右上角按钮组，排在最左边，与其余按钮共用 .icon-button 尺寸。 */
+  .notes-button {
+    color: #2563eb;
+  }
+
+  .notes-button svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .notes-button.is-open {
+    background: rgba(37, 99, 235, 0.14);
+    border-color: rgba(37, 99, 235, 0.42);
   }
 
   .icon-button {
@@ -224,7 +274,17 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
 
+  :global([data-theme='dark']) .notes-button {
+    color: #7dd3fc;
+  }
+
+  :global([data-theme='dark']) .notes-button.is-open {
+    background: rgba(125, 211, 252, 0.16);
+    border-color: rgba(125, 211, 252, 0.42);
+  }
+
   @media (max-width: 799px) {
+    /* 窄屏抽屉是整屏覆盖，按钮不必让位（让位反而会被挤出屏幕）。 */
     .floating-actions {
       top: 1rem;
       right: 1rem;

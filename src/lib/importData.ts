@@ -117,6 +117,8 @@ function prepareCFNavsImport(parsed: unknown): PreparedImport {
       categories: normalizeCategories(data.categories as Category[]),
       bookmarks: data.bookmarks as Bookmark[],
       settings: (data.settings ?? undefined) as Partial<Settings> | undefined,
+      // 旧备份没有 notes 字段：不带这个 key，服务端就不会动现有便签。
+      notes: Array.isArray(data.notes) ? data.notes : undefined,
     },
     categories: data.categories.length,
     bookmarks: data.bookmarks.length,

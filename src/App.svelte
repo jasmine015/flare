@@ -111,9 +111,17 @@
     if (typeof window === 'undefined') return false
     return window.location.pathname === '/admin' || window.location.pathname === '/admin/'
   }
+
+  function isNotesPath(): boolean {
+    if (typeof window === 'undefined') return false
+    return window.location.pathname === '/notes' || window.location.pathname === '/notes/'
+  }
+
   let AdminComponent: typeof import('./views/Admin.svelte').default | null = null
   let LoginModalComponent: typeof import('./components/LoginModal.svelte').default | null = null
   let BookmarkEditModalComponent: typeof import('./components/BookmarkEditModal.svelte').default | null = null
+  let NotesDrawerComponent: typeof import('./components/NotesDrawer.svelte').default | null = null
+  let NotesPageComponent: typeof import('./components/NotesPage.svelte').default | null = null
   let confirmDialog: ConfirmDialogState | null = null
   let confirmDialogResolver: ((confirmed: boolean) => void) | null = null
 
@@ -141,9 +149,27 @@
     },
   })
 
+  // 便签进的是独立分包：首页不打开抽屉就不下载这两个组件。
+  const ensureNotesDrawerComponent = createLazyComponentLoader({
+    load: () => import('./components/NotesDrawer.svelte'),
+    getCurrent: () => NotesDrawerComponent,
+    setCurrent: (component) => {
+      NotesDrawerComponent = component
+    },
+  })
+
+  const ensureNotesPageComponent = createLazyComponentLoader({
+    load: () => import('./components/NotesPage.svelte'),
+    getCurrent: () => NotesPageComponent,
+    setCurrent: (component) => {
+      NotesPageComponent = component
+    },
+  })
+
   let loginModalOpen = false
   let categoryModalOpen = false
   let bookmarkModalOpen = false
+  let notesDrawerOpen = false
 
   let categoryModalMode: 'create' | 'edit' = 'create'
   let bookmarkModalMode: 'create' | 'edit' = 'create'
@@ -483,7 +509,12 @@
       await ensureLoginModalComponent()
     }
     loginModalOpen = homeGate.loginModalOpen
-    if (isAdminPath() && isLoggedIn()) {
+    if (isNotesPath()) {
+      // /notes 自带登录引导，不能再叠一层公用的登录弹窗。
+      await ensureNotesPageComponent()
+      loginModalOpen = false
+      currentView = 'notes'
+    } else if (isAdminPath() && isLoggedIn()) {
       await ensureAdminComponent()
       currentView = 'admin'
       loginModalOpen = false
@@ -501,6 +532,7 @@
     if (!shouldRevealHomeFromLocalSnapshot({
       booting,
       adminPath: isAdminPath(),
+      notesPath: isNotesPath(),
       homeView: homeGate.view,
     })) return
 
@@ -566,13 +598,48 @@
     currentView = 'admin'
   }
 
+  async function handleOpenNotes(): Promise<void> {
+    if (!isLoggedIn()) {
+      await handleOpenLogin()
+      return
+    }
+
+    // 同一个按钮负责开合：开着就收起，省掉额外的关闭入口。
+    if (notesDrawerOpen) {
+      notesDrawerOpen = false
+      return
+    }
+
+    await ensureNotesDrawerComponent()
+    notesDrawerOpen = true
+  }
+
+  function handleCloseNotesDrawer(): void {
+    notesDrawerOpen = false
+  }
+
+  // 登录弹窗的层级（30）低于抽屉（90），会话过期时先收起抽屉再弹登录框，
+  // 否则用户只会看到一层遮罩、点不到输入框。
+  async function handleNotesRequestLogin(): Promise<void> {
+    notesDrawerOpen = false
+    await handleOpenLogin()
+  }
+
+  function handleBackFromNotes(): void {
+    replaceBrowserPath('/')
+    currentView = canSeeHome ? 'home' : 'login'
+  }
+
   async function handleLogin(payload: { username: string; password: string }): Promise<void> {
     try {
       await authStore.login(payload.username, payload.password)
       loginModalOpen = false
       rootError = ''
       await refreshLoggedInData(true)
-      if (isAdminPath()) {
+      if (isNotesPath()) {
+        await ensureNotesPageComponent()
+        currentView = 'notes'
+      } else if (isAdminPath()) {
         await ensureAdminComponent()
         currentView = 'admin'
       } else {
@@ -988,7 +1055,7 @@
     {/if}
 
     {#if currentView === 'home' && canSeeHome}
-      <div style={homeBackgroundStyle}>
+      <div style={notesDrawerOpen ? `${homeBackgroundStyle}; --notes-dock-width: 300px` : homeBackgroundStyle}>
         <Home
           categories={publicData?.categories ?? []}
           bookmarks={publicData?.bookmarks ?? []}
@@ -1002,9 +1069,30 @@
           onSwitchToAdmin={handleSwitchToAdmin}
           onLogout={handleLogout}
           onOpenLogin={handleOpenLogin}
+          onOpenNotes={handleOpenNotes}
+          onCloseNotes={handleCloseNotesDrawer}
+          notesOpen={notesDrawerOpen}
           activeTheme={activeTheme}
           activeThemeMode={themeMode}
           onToggleTheme={handleToggleTheme}
+        />
+
+        {#if notesDrawerOpen && NotesDrawerComponent}
+          <svelte:component
+            this={NotesDrawerComponent}
+            isAuthenticated={$isAuthenticated}
+            onClose={handleCloseNotesDrawer}
+            onRequestLogin={handleNotesRequestLogin}
+          />
+        {/if}
+      </div>
+    {:else if currentView === 'notes' && NotesPageComponent}
+      <div style={homeBackgroundStyle}>
+        <svelte:component
+          this={NotesPageComponent}
+          isAuthenticated={$isAuthenticated}
+          onRequestLogin={handleOpenLogin}
+          onBack={handleBackFromNotes}
         />
       </div>
     {:else if currentView === 'login'}

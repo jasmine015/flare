@@ -7,6 +7,7 @@ type Statement = {
   bind: (...params: unknown[]) => Statement
   all: <T>() => Promise<{ results: T[] }>
   first: <T>() => Promise<T | null>
+  run: () => Promise<{ meta: { changes: number } }>
 }
 
 function createBrowserSyncDb() {
@@ -55,6 +56,9 @@ function createBrowserSyncDb() {
           return { id: nextId++ } as T
         }
         return null
+      },
+      async run() {
+        return { meta: { changes: 0 } }
       },
     }
     return statement

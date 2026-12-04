@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminData } from '../../shared/types'
 
-const { getAdminData, addToast } = vi.hoisted(() => ({
+const { getAdminData, addToast, listNotes } = vi.hoisted(() => ({
   getAdminData: vi.fn(),
   addToast: vi.fn(),
+  listNotes: vi.fn(),
 }))
 
 vi.mock('../../src/lib/api', async (importOriginal) => {
@@ -13,6 +14,7 @@ vi.mock('../../src/lib/api', async (importOriginal) => {
     api: {
       ...actual.api,
       admin: { ...actual.api.admin, getData: getAdminData },
+      notes: { ...actual.api.notes, list: listNotes },
     },
   }
 })
@@ -56,6 +58,11 @@ describe('fresh backup export', () => {
     downloadedJson = ''
     anchor = { href: '', download: '', click: vi.fn(), remove: vi.fn() }
     getAdminData.mockResolvedValue(remoteData)
+    // 备份会额外拉一次便签；不 mock 走真实 fetch，会连带出错误提示。
+    listNotes.mockResolvedValue({
+      notes: [{ id: 5, content: '备份里的便签', pinned: 0, color: null, tags: null, created_at: 5, updated_at: 6 }],
+      total: 1,
+    })
 
     vi.stubGlobal('Blob', class {
       constructor(parts: unknown[]) {
@@ -95,10 +102,11 @@ describe('fresh backup export', () => {
     resolveRemote?.(remoteData)
     await exportPromise
 
-    const payload = JSON.parse(downloadedJson) as AdminData & { settings: null }
+    const payload = JSON.parse(downloadedJson) as AdminData & { settings: null; notes?: Array<{ content: string }> }
     expect(payload.categories[0].title).toBe('Fresh category')
     expect(payload.bookmarks[0].title).toBe('Fresh bookmark')
     expect(payload.settings).toBeNull()
+    expect(payload.notes?.map((note) => note.content)).toEqual(['备份里的便签'])
     expect(state.exporting).toBe(false)
     expect(addToast).toHaveBeenCalledOnce()
   })

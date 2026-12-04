@@ -35,6 +35,19 @@ export {
 export { getPublicDataSource, getAdminData } from './db/aggregates'
 
 export {
+  listNotes,
+  createNote,
+  updateNote,
+  deleteNote,
+  reorderNotes,
+  replaceNotes,
+  appendNotes,
+  type NoteListOptions,
+  type NoteListResult,
+  type NoteUpdatePatch,
+} from './db/notes'
+
+export {
   getSettings,
   getSiteConfig,
   getSiteConfigWithDataVersion,
