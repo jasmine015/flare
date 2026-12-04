@@ -339,22 +339,32 @@
     scheduleActiveRootUpdate()
   })
 
-  // 空白区域点击开合便签：右半边展开、左半边收起。
-  // 只在点到的不是可交互元素时生效，卡片、链接、按钮、输入框照常工作；
-  // 拖拽排序或选中文字后的那次 click 不算。
+  // 空白区域点击开合便签：只要点到的不是可交互元素，就当作开合指令。
+  // 卡片、链接、按钮、输入框照常工作；拖拽排序（位移超过阈值）和选中文字
+  // 后的那次 click 都不算点击。
+  let pointerOrigin: { x: number; y: number } | null = null
+
+  function handleShellPointerDown(event: PointerEvent): void {
+    pointerOrigin = { x: event.clientX, y: event.clientY }
+  }
+
   function handleShellClick(event: MouseEvent): void {
     if (!isAuthenticated || event.defaultPrevented || event.button !== 0) return
     if (window.getSelection()?.toString()) return
 
+    if (pointerOrigin) {
+      const moved = Math.hypot(event.clientX - pointerOrigin.x, event.clientY - pointerOrigin.y)
+      pointerOrigin = null
+      if (moved > 8) return
+    }
+
     const target = event.target as HTMLElement | null
     if (!target) return
+    // 「实质性交互元素」：链接、按钮、表单控件、可编辑区、书签卡片一律放行。
     if (target.closest('a, button, input, textarea, select, label, summary, [role="button"], [contenteditable="true"]')) return
 
-    if (event.clientX > window.innerWidth / 2) {
-      if (!notesOpen) void onOpenNotes?.()
-      return
-    }
     if (notesOpen) void onCloseNotes?.()
+    else void onOpenNotes?.()
   }
 
   onDestroy(() => {
@@ -381,6 +391,7 @@
   class:top-navigation-layout={isTopNavigation}
   class:persistent-left-navigation={navigation.position === 'left' && navigation.always_expanded && persistentLeftExpanded}
   style={homeShellStyle}
+  on:pointerdown={handleShellPointerDown}
   on:click={handleShellClick}
 >
   <HomeFloatingActions

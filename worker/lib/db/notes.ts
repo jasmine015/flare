@@ -7,10 +7,10 @@ import type { Note } from '../../../shared/types'
 import { NOTE_LIST_LIMIT, NOTE_LIST_LIMIT_MAX, escapeLikePattern } from '../../../shared/notes'
 import { withSchemaRetry } from './schema'
 
-const NOTE_COLUMNS = 'id, content, pinned, color, tags, created_at, updated_at'
+const NOTE_COLUMNS = 'id, content, pinned, color, tags, sort, created_at, updated_at'
 
-// 列顺序与 idx_notes_pinned_updated 一致；id 兜底保证同一毫秒内写入的条目顺序稳定。
-const NOTE_ORDER_BY = 'pinned DESC, updated_at DESC, id DESC'
+// 置顶段整体在前，两段内部都按手动 sort 升序；id 兜底保证同序号的顺序稳定。
+const NOTE_ORDER_BY = 'pinned DESC, sort ASC, id DESC'
 
 // D1 单条预处理语句最多绑定 100 个参数，便签导入每行 7 个 → 最多 14 行。
 const NOTE_IMPORT_CHUNK_SIZE = 14
@@ -61,7 +61,11 @@ export async function createNote(db: D1Database, content: string, pinned = false
   const now = Date.now()
   return await withSchemaRetry(db, async () => (
     await db
-      .prepare(`INSERT INTO notes (content, pinned, created_at, updated_at) VALUES (?, ?, ?, ?) RETURNING ${NOTE_COLUMNS}`)
+      .prepare(
+        `INSERT INTO notes (content, pinned, sort, created_at, updated_at)
+         VALUES (?, ?, COALESCE((SELECT MIN(sort) FROM notes), 0) - 1, ?, ?)
+         RETURNING ${NOTE_COLUMNS}`,
+      )
       .bind(content, pinned ? 1 : 0, now, now)
       .first<Note>()
   ))
@@ -105,13 +109,32 @@ export async function deleteNote(db: D1Database, id: number): Promise<boolean> {
   return (res.meta.changes ?? 0) > 0
 }
 
-/** 覆盖式导入：清空后按备份里的 id 重建，返回写入条数。 */
+/**
+ * 按传入的 id 顺序重写 sort。前端提交的是「置顶段 + 普通段」的完整顺序，
+ * 序号全局递增，置顶段自然落在前面。
+ */
+export async function reorderNotes(db: D1Database, ids: number[]): Promise<void> {
+  if (ids.length === 0) return
+
+  await withSchemaRetry(db, async () => {
+    // 每条 UPDATE 绑定 2 个参数，50 条一批远低于 D1 的单语句上限，
+    // 也不会把一次 batch 的语句数堆到几百。
+    for (let index = 0; index < ids.length; index += 50) {
+      const chunk = ids.slice(index, index + 50)
+      await db.batch(chunk.map((id, offset) => (
+        db.prepare('UPDATE notes SET sort = ? WHERE id = ?').bind(index + offset, id)
+      )))
+    }
+  })
+}
+
+/** 覆盖式导入：清空后按备份里的 id 重建，顺序沿用备份里的排列。 */
 export async function replaceNotes(db: D1Database, notes: Note[]): Promise<number> {
   await withSchemaRetry(db, async () => {
     const stmts: D1PreparedStatement[] = [db.prepare('DELETE FROM notes')]
-    for (const chunk of chunkNotes(notes)) {
-      stmts.push(noteInsertStatement(db, chunk))
-    }
+    chunkNotes(notes).forEach((chunk, chunkIndex) => {
+      stmts.push(noteInsertStatement(db, chunk, chunkIndex * NOTE_IMPORT_CHUNK_SIZE))
+    })
     await db.batch(stmts)
   })
   return notes.length
@@ -129,7 +152,12 @@ export async function appendNotes(db: D1Database, notes: Note[]): Promise<number
     const fresh = notes.filter((note) => !existing.has(noteKey(note.content, note.created_at)))
     if (fresh.length === 0) return 0
 
-    const stmts: D1PreparedStatement[] = chunkNotes(fresh).map((chunk) => noteInsertStatement(db, chunk))
+    // 追加的便签排在现有顺序之后，不插队。
+    const tail = await db.prepare('SELECT COALESCE(MAX(sort), -1) AS max_sort FROM notes').first<{ max_sort: number }>()
+    const startSort = Number(tail?.max_sort ?? -1) + 1
+    const stmts: D1PreparedStatement[] = chunkNotes(fresh).map((chunk, chunkIndex) => (
+      noteInsertStatement(db, chunk, startSort + chunkIndex * NOTE_IMPORT_CHUNK_SIZE)
+    ))
     await db.batch(stmts)
     return fresh.length
   })
@@ -148,16 +176,17 @@ function chunkNotes(notes: Note[]): Note[][] {
   return chunks
 }
 
-function noteInsertStatement(db: D1Database, chunk: Note[]): D1PreparedStatement {
-  const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')
+function noteInsertStatement(db: D1Database, chunk: Note[], startSort = 0): D1PreparedStatement {
+  const placeholders = chunk.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')
   return db
-    .prepare(`INSERT INTO notes (id, content, pinned, color, tags, created_at, updated_at) VALUES ${placeholders}`)
-    .bind(...chunk.flatMap((note) => [
+    .prepare(`INSERT INTO notes (id, content, pinned, color, tags, sort, created_at, updated_at) VALUES ${placeholders}`)
+    .bind(...chunk.flatMap((note, index) => [
       note.id,
       note.content,
       note.pinned ? 1 : 0,
       note.color ?? null,
       note.tags ?? null,
+      typeof note.sort === 'number' ? note.sort : startSort + index,
       note.created_at,
       note.updated_at,
     ]))

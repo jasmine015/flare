@@ -16,6 +16,9 @@ function createSchemaDb(categoryColumns: string[]) {
           }
           return { results: [] }
         },
+        async run() {
+          return { meta: { changes: 0 } }
+        },
       }
     },
     async batch(statements: Array<{ sql?: string }>) {

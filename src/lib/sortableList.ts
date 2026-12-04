@@ -41,6 +41,8 @@ export type SortableListOptions = {
   onSort?: SortHandler
   /** 仅允许通过带该属性的元素发起拖拽，例如 "[data-drag-handle]"；不传则整项可拖 */
   handle?: string
+  /** 手柄内部这些元素不触发拖拽，让卡片上的小按钮保持可点 */
+  filter?: string
   /** 同一组的多个列表可以相互放置，适合跨分类移动书签 */
   group?: string
   /** 跨列表移动完成后的回调 */
@@ -114,6 +116,8 @@ export const sortableList = (
       easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
       draggable: '[data-sortable-item]',
       handle: options.handle,
+      filter: options.filter,
+      preventOnFilter: true,
       group: options.group ? { name: options.group, pull: true, put: true } : undefined,
       // 关键：不启用 fallbackOnBody，保持拖拽项留在原容器内。
       forceFallback: true,
@@ -162,6 +166,7 @@ export const sortableList = (
         nextOptions.enabled !== options.enabled ||
         nextOptions.onSort !== options.onSort ||
         nextOptions.handle !== options.handle ||
+        nextOptions.filter !== options.filter ||
         nextOptions.group !== options.group ||
         nextOptions.onTransfer !== options.onTransfer
       options = nextOptions

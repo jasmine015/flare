@@ -1,9 +1,9 @@
 import { Hono } from 'hono'
-import { ErrCode, type NotePinReq, type NoteUpsertReq } from '../../shared/types'
+import { ErrCode, type NotePinReq, type NoteUpsertReq, type SortReq } from '../../shared/types'
 import { NOTE_LIST_LIMIT_MAX, normalizeNoteContent } from '../../shared/notes'
-import { createNote, deleteNote, listNotes, updateNote } from '../lib/db'
+import { createNote, deleteNote, listNotes, reorderNotes, updateNote } from '../lib/db'
 import { fail, ok } from '../lib/response'
-import { badRequest, parseId, readJson } from '../lib/routeHelpers'
+import { badRequest, parseId, parseSortIds, readJson } from '../lib/routeHelpers'
 import type { HonoEnv } from '../types'
 
 export const notesRoutes = new Hono<HonoEnv>()
@@ -46,6 +46,19 @@ notesRoutes.post('/', async (c) => {
     return c.json(ok(note))
   } catch {
     return c.json(fail(ErrCode.SERVER_ERROR, 'failed to create note'))
+  }
+})
+
+notesRoutes.post('/sort', async (c) => {
+  const body = await readJson<SortReq>(c)
+  const ids = parseSortIds(body?.ids)
+  if (!ids) return badRequest(c, 'invalid sort payload')
+
+  try {
+    await reorderNotes(c.env.DB, ids)
+    return c.json(ok(null))
+  } catch {
+    return c.json(fail(ErrCode.SERVER_ERROR, 'failed to sort notes'))
   }
 })
 

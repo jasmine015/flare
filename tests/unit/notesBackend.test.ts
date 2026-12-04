@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Note } from '../../shared/types'
-import { appendNotes, createNote, deleteNote, listNotes, replaceNotes, updateNote } from '../../worker/lib/db/notes'
+import { appendNotes, createNote, deleteNote, listNotes, reorderNotes, replaceNotes, updateNote } from '../../worker/lib/db/notes'
 import { validateImportPayload } from '../../worker/lib/importValidation'
 
 type Row = Record<string, unknown>
@@ -122,13 +122,24 @@ describe('notes data access', () => {
   it('skips notes that already exist during a merge import', async () => {
     const { db, statements } = createFakeDb({
       all: (sql) => (sql.startsWith('SELECT content, created_at') ? [{ content: '买牛奶', created_at: 1000 }] : []),
+      first: () => ({ max_sort: 4 }),
     })
 
     const inserted = await appendNotes(db, [noteRow, { ...noteRow, id: 8, content: '交房租', created_at: 3000 }])
 
     expect(inserted).toBe(1)
     const insert = statements.find((statement) => statement.sql.includes('INSERT INTO notes'))
-    expect(insert?.params).toEqual([8, '交房租', 1, null, null, 3000, 2000])
+    // 追加的便签排在现有顺序之后（max sort 4 → 从 5 开始）。
+    expect(insert?.params).toEqual([8, '交房租', 1, null, null, 5, 3000, 2000])
+  })
+
+  it('rewrites sort values in the submitted order', async () => {
+    const { db, statements } = createFakeDb({})
+
+    await reorderNotes(db, [9, 7, 8])
+
+    const updates = statements.filter((statement) => statement.sql.startsWith('UPDATE notes SET sort'))
+    expect(updates.map((statement) => statement.params)).toEqual([[0, 9], [1, 7], [2, 8]])
   })
 })
 

@@ -44,6 +44,9 @@ export interface Note {
   pinned: number // 0=普通 1=置顶
   color: string | null // 预留：方案 A 不启用
   tags: string | null // 预留：JSON 数组字符串
+  // 手动排序序号：置顶段与普通段各自有序，越小越靠前。
+  // 旧备份文件没有这个字段，读取时按 0 处理。
+  sort?: number
   created_at: number
   updated_at: number
 }

@@ -418,6 +418,7 @@ export const notesApi = {
   create: (payload: NoteUpsertReq) => jsonRequest<Note>('/notes', 'POST', payload, true),
   update: (id: number, payload: NoteUpsertReq) => jsonRequest<Note>(`/notes/${id}`, 'PUT', payload, true),
   setPinned: (id: number, pinned: boolean) => jsonRequest<Note>(`/notes/${id}/pin`, 'POST', { pinned }, true),
+  sort: (ids: number[]) => jsonRequest<null>('/notes/sort', 'POST', { ids }, true),
   remove: (id: number) => request<null>(`/notes/${id}`, { method: 'DELETE', auth: true }),
 }
 

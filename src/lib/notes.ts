@@ -1,4 +1,4 @@
-// 便签的前端逻辑：排序、按日分组、时间格式化、草稿暂存。
+// 便签的前端逻辑：排序、置顶分段、时间格式化、草稿暂存。
 //
 // 这些全是纯函数（草稿读写除了 storage 之外无副作用），抽屉和 /notes 页共用，
 // 单测也直接打这里，不需要渲染组件。
@@ -6,9 +6,6 @@
 import type { Note } from '../../shared/types'
 
 export const NOTE_DRAFT_STORAGE_KEY = 'cf-navs.notes.draft'
-
-export const PINNED_GROUP_KEY = 'pinned'
-export const PINNED_GROUP_LABEL = '置顶'
 
 function resolveStorage(storage?: Storage | null): Storage | null {
   if (storage !== undefined) return storage
@@ -25,12 +22,13 @@ export function isPinned(note: Pick<Note, 'pinned'>): boolean {
 }
 
 /**
- * 置顶优先，其次按最近改动倒序，id 兜底。
- * 与后端 ORDER BY 完全一致，所以本地插入/更新后的顺序不会和服务端返回的顺序打架。
+ * 置顶优先，其次按手动 sort，最后用 updated_at / id 兜底。
+ * 与后端 ORDER BY 完全一致，所以本地插入、拖动后的顺序不会和服务端打架。
  */
 export function sortNotes(notes: Note[]): Note[] {
   return [...notes].sort((a, b) => (
     Number(isPinned(b)) - Number(isPinned(a)) ||
+    (a.sort ?? 0) - (b.sort ?? 0) ||
     b.updated_at - a.updated_at ||
     b.id - a.id
   ))
@@ -46,75 +44,38 @@ export function removeNote(notes: Note[], id: number): Note[] {
   return notes.filter((note) => note.id !== id)
 }
 
-export interface NoteGroup {
-  key: string
-  label: string
-  notes: Note[]
+/**
+ * 拆成「置顶」「普通」两段。拖拽只在段内生效（两段的容器 group 名不同），
+ * 所以渲染和排序都用这两个数组。
+ */
+export function splitByPin(notes: Note[]): { pinned: Note[]; regular: Note[] } {
+  const sorted = sortNotes(notes)
+  return {
+    pinned: sorted.filter(isPinned),
+    regular: sorted.filter((note) => !isPinned(note)),
+  }
+}
+
+/** 拖动后把新顺序写回本地 sort，保持与服务端一致。 */
+export function applyOrder(notes: Note[], orderedIds: number[]): Note[] {
+  const positions = new Map(orderedIds.map((id, index) => [id, index]))
+  return sortNotes(notes.map((note) => (
+    positions.has(note.id) ? { ...note, sort: positions.get(note.id) } : note
+  )))
 }
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
-function startOfDay(timestamp: number): number {
-  const date = new Date(timestamp)
-  date.setHours(0, 0, 0, 0)
-  return date.getTime()
-}
-
-function dayKey(timestamp: number): string {
-  const date = new Date(timestamp)
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
-/** 今天 / 昨天 / 12-02（跨年时补年份）。 */
-export function formatNoteDayLabel(timestamp: number, now = Date.now()): string {
-  const today = startOfDay(now)
-  const day = startOfDay(timestamp)
-  const diffDays = Math.round((today - day) / 86_400_000)
-
-  if (diffDays === 0) return '今天'
-  if (diffDays === 1) return '昨天'
-
-  const date = new Date(timestamp)
-  const shortLabel = `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-  return date.getFullYear() === new Date(now).getFullYear()
-    ? shortLabel
-    : `${date.getFullYear()}-${shortLabel}`
-}
-
-/** 时间流右侧的简短时间：今天只显示时分，更早的补上日期。 */
-export function formatNoteTimestamp(timestamp: number, now = Date.now()): string {
+/** 卡片左上角的时间：M月D日 HH:mm，跨年补年份。 */
+export function formatNoteDateTime(timestamp: number, now = Date.now()): string {
   const date = new Date(timestamp)
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
-  const label = formatNoteDayLabel(timestamp, now)
-  return label === '今天' ? time : `${label} ${time}`
-}
-
-/**
- * 按天分组：置顶条目单独成组放在最前面，其余按 updated_at 倒序切天。
- * 传进来的数组不必有序，内部会先排序。
- */
-export function groupNotesByDay(notes: Note[], now = Date.now()): NoteGroup[] {
-  const sorted = sortNotes(notes)
-  const groups: NoteGroup[] = []
-  const pinned = sorted.filter(isPinned)
-  if (pinned.length > 0) {
-    groups.push({ key: PINNED_GROUP_KEY, label: PINNED_GROUP_LABEL, notes: pinned })
-  }
-
-  for (const note of sorted) {
-    if (isPinned(note)) continue
-    const key = dayKey(note.updated_at)
-    const last = groups[groups.length - 1]
-    if (last && last.key === key) {
-      last.notes.push(note)
-      continue
-    }
-    groups.push({ key, label: formatNoteDayLabel(note.updated_at, now), notes: [note] })
-  }
-
-  return groups
+  const day = `${date.getMonth() + 1}月${date.getDate()}日`
+  return date.getFullYear() === new Date(now).getFullYear()
+    ? `${day} ${time}`
+    : `${date.getFullYear()}年${day} ${time}`
 }
 
 export function readNoteDraft(storage?: Storage | null): string {

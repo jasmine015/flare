@@ -77,6 +77,7 @@ export async function ensureSchema(db: D1Database, force = false): Promise<void>
        pinned      INTEGER NOT NULL DEFAULT 0,
        color       TEXT,
        tags        TEXT,
+       sort        INTEGER NOT NULL DEFAULT 0,
        created_at  INTEGER NOT NULL,
        updated_at  INTEGER NOT NULL
      )`,
@@ -84,4 +85,25 @@ export async function ensureSchema(db: D1Database, force = false): Promise<void>
   stmts.push(db.prepare('CREATE INDEX IF NOT EXISTS idx_notes_pinned_updated ON notes(pinned DESC, updated_at DESC)'))
 
   if (stmts.length > 0) await db.batch(stmts)
+
+  // sort 是后加的列（先上线了「按修改时间排」的版本）。老库的表虽然存在，
+  // 但没有这一列，所以「建 sort 索引」必须等补列之后再执行——
+  // 放在上面的 batch 里会报 no such column: sort，整批失败。
+  const { results: noteCols } = await db
+    .prepare('PRAGMA table_info(notes)')
+    .all<{ name: string }>()
+  if (!(noteCols ?? []).some((column) => column.name === 'sort')) {
+    await db.prepare('ALTER TABLE notes ADD COLUMN sort INTEGER NOT NULL DEFAULT 0').run()
+    // 按原来的显示顺序回填序号，否则全部是 0，排序会退化成按 id 倒序。
+    await db.prepare(
+      `UPDATE notes SET sort = (
+         SELECT COUNT(*) FROM notes AS other
+         WHERE other.pinned = notes.pinned
+           AND (other.updated_at > notes.updated_at
+             OR (other.updated_at = notes.updated_at AND other.id > notes.id))
+       )`,
+    ).run()
+  }
+
+  await db.prepare('CREATE INDEX IF NOT EXISTS idx_notes_pinned_sort ON notes(pinned DESC, sort)').run()
 }

@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Note } from '../../shared/types'
 import {
   NOTE_DRAFT_STORAGE_KEY,
-  PINNED_GROUP_KEY,
+  applyOrder,
   clearNoteDraft,
-  formatNoteDayLabel,
-  formatNoteTimestamp,
-  groupNotesByDay,
+  formatNoteDateTime,
   isPinned,
   readNoteDraft,
   removeNote,
   sortNotes,
+  splitByPin,
   upsertNote,
   writeNoteDraft,
 } from '../../src/lib/notes'
@@ -23,6 +22,7 @@ function createNote(overrides: Partial<Note> & Pick<Note, 'id'>): Note {
     pinned: 0,
     color: null,
     tags: null,
+    sort: 0,
     created_at: 1_700_000_000_000,
     updated_at: 1_700_000_000_000,
     ...rest,
@@ -48,61 +48,70 @@ function createMemoryStorage(): Storage {
 }
 
 describe('note list helpers', () => {
-  it('sorts pinned notes first, then by most recent change', () => {
+  it('puts pinned notes first, then follows the manual order', () => {
     const notes = [
-      createNote({ id: 1, updated_at: 300 }),
-      createNote({ id: 2, updated_at: 100, pinned: 1 }),
-      createNote({ id: 3, updated_at: 500 }),
+      createNote({ id: 1, sort: 2 }),
+      createNote({ id: 2, sort: 1 }),
+      createNote({ id: 3, sort: 0 }),
+      createNote({ id: 4, sort: 9, pinned: 1 }),
     ]
 
-    expect(sortNotes(notes).map((note) => note.id)).toEqual([2, 3, 1])
-    expect(isPinned(notes[1])).toBe(true)
+    expect(sortNotes(notes).map((note) => note.id)).toEqual([4, 3, 2, 1])
+    expect(isPinned(notes[3])).toBe(true)
     expect(isPinned(notes[0])).toBe(false)
   })
 
-  it('keeps local state ordered after upsert and remove', () => {
-    const notes = [createNote({ id: 1, updated_at: 100 }), createNote({ id: 2, updated_at: 300 })]
-
-    const added = upsertNote(notes, createNote({ id: 3, updated_at: 200 }))
-    expect(added.map((note) => note.id)).toEqual([2, 3, 1])
-
-    const updated = upsertNote(added, createNote({ id: 1, updated_at: 400 }))
-    expect(updated.map((note) => note.id)).toEqual([1, 2, 3])
-
-    expect(removeNote(updated, 2).map((note) => note.id)).toEqual([1, 3])
-  })
-
-  it('groups pinned notes separately and buckets the rest by day', () => {
-    const now = new Date('2026-12-03T20:00:00').getTime()
+  it('falls back to recent changes when sort values tie', () => {
     const notes = [
-      createNote({ id: 1, updated_at: new Date('2026-12-03T09:00:00').getTime() }),
-      createNote({ id: 2, updated_at: new Date('2026-12-02T22:00:00').getTime() }),
-      createNote({ id: 3, updated_at: new Date('2026-12-02T08:00:00').getTime() }),
-      createNote({ id: 4, updated_at: new Date('2026-11-28T08:00:00').getTime() }),
-      createNote({ id: 5, updated_at: new Date('2025-11-30T08:00:00').getTime(), pinned: 1 }),
+      createNote({ id: 1, updated_at: 100 }),
+      createNote({ id: 2, updated_at: 300 }),
+      createNote({ id: 3, updated_at: 200 }),
     ]
 
-    const groups = groupNotesByDay(notes, now)
-
-    expect(groups.map((group) => group.label)).toEqual(['置顶', '今天', '昨天', '11-28'])
-    expect(groups[0].key).toBe(PINNED_GROUP_KEY)
-    expect(groups[0].notes.map((note) => note.id)).toEqual([5])
-    expect(groups[1].notes.map((note) => note.id)).toEqual([1])
-    expect(groups[2].notes.map((note) => note.id)).toEqual([2, 3])
-    expect(groups[3].notes.map((note) => note.id)).toEqual([4])
+    expect(sortNotes(notes).map((note) => note.id)).toEqual([2, 3, 1])
   })
 
-  it('formats day labels and timestamps for the timeline', () => {
-    const now = new Date('2026-12-03T20:00:00').getTime()
-    const today = new Date('2026-12-03T09:05:00').getTime()
-    const yesterday = new Date('2026-12-02T22:00:00').getTime()
+  it('splits pinned and regular segments for independent dragging', () => {
+    const notes = [
+      createNote({ id: 1, sort: 0, pinned: 1 }),
+      createNote({ id: 2, sort: 1, pinned: 1 }),
+      createNote({ id: 3, sort: 0 }),
+      createNote({ id: 4, sort: 1 }),
+    ]
+
+    const { pinned, regular } = splitByPin(notes)
+    expect(pinned.map((note) => note.id)).toEqual([1, 2])
+    expect(regular.map((note) => note.id)).toEqual([3, 4])
+  })
+
+  it('rewrites local sort values after a drag', () => {
+    const notes = [
+      createNote({ id: 1, sort: 0 }),
+      createNote({ id: 2, sort: 1 }),
+      createNote({ id: 3, sort: 2 }),
+    ]
+
+    const reordered = applyOrder(notes, [3, 1, 2])
+    expect(reordered.map((note) => note.id)).toEqual([3, 1, 2])
+    expect(reordered.map((note) => note.sort)).toEqual([0, 1, 2])
+  })
+
+  it('keeps local state ordered after upsert and remove', () => {
+    const notes = [createNote({ id: 1, sort: 0 }), createNote({ id: 2, sort: 1 })]
+
+    const added = upsertNote(notes, createNote({ id: 3, sort: -1 }))
+    expect(added.map((note) => note.id)).toEqual([3, 1, 2])
+
+    expect(removeNote(added, 1).map((note) => note.id)).toEqual([3, 2])
+  })
+
+  it('formats the card timestamp as month-day plus time', () => {
+    const now = new Date('2026-12-04T20:00:00').getTime()
+    const sameYear = new Date('2026-12-04T09:05:00').getTime()
     const lastYear = new Date('2025-11-30T08:00:00').getTime()
 
-    expect(formatNoteDayLabel(today, now)).toBe('今天')
-    expect(formatNoteDayLabel(yesterday, now)).toBe('昨天')
-    expect(formatNoteDayLabel(lastYear, now)).toBe('2025-11-30')
-    expect(formatNoteTimestamp(today, now)).toBe('09:05')
-    expect(formatNoteTimestamp(yesterday, now)).toBe('昨天 22:00')
+    expect(formatNoteDateTime(sameYear, now)).toBe('12月4日 09:05')
+    expect(formatNoteDateTime(lastYear, now)).toBe('2025年11月30日 08:00')
   })
 })
 

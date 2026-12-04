@@ -39,6 +39,7 @@ export {
   createNote,
   updateNote,
   deleteNote,
+  reorderNotes,
   replaceNotes,
   appendNotes,
   type NoteListOptions,
