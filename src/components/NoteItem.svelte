@@ -252,6 +252,7 @@
 
   .notes-item-tools {
     display: flex;
+    align-items: center;
     gap: 2px;
     opacity: 0;
     transition: opacity var(--transition-fast);
@@ -350,15 +351,15 @@
   .notes-strip {
     display: flex;
     align-items: stretch;
-    height: 14px;
-    margin-right: 3px;
-    border-radius: 3px;
+    height: 18px;
+    margin-right: 4px;
+    border-radius: 4px;
     overflow: hidden;
     background: var(--notes-hairline);
   }
 
   .notes-swatch {
-    width: 9px;
+    width: 15px;
     height: 100%;
     display: flex;
     align-items: center;
@@ -391,8 +392,8 @@
   }
 
   .notes-swatch svg {
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     fill: none;
     stroke: var(--notes-text);
     stroke-width: 3.5;
