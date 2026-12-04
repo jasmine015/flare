@@ -90,6 +90,27 @@
     <time datetime={new Date(note.updated_at).toISOString()}>{timestamp}</time>
 
     <div class="notes-item-tools">
+      <!-- 色带紧贴置顶/删除左侧，跟着工具条一起显隐：桌面端 hover 才出现，
+           触屏常驻。竖条靠在一起，选中的那条打勾。 -->
+      <div class="notes-strip" role="group" aria-label="便签底色">
+        {#each NOTE_COLOR_OPTIONS as option}
+          <button
+            type="button"
+            class="notes-swatch"
+            class:is-active={option.token === colorToken}
+            style={`--swatch: var(--notes-swatch-${option.token})`}
+            title={option.label}
+            aria-label={`底色：${option.label}`}
+            aria-pressed={option.token === colorToken}
+            on:click={() => pickColor(option.token)}
+          >
+            {#if option.token === colorToken}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {/if}
+          </button>
+        {/each}
+      </div>
+
       <button
         type="button"
         class="notes-tool"
@@ -152,20 +173,6 @@
     </div>
   {/if}
 
-  <div class="notes-swatches">
-    {#each NOTE_COLOR_OPTIONS as option}
-      <button
-        type="button"
-        class="notes-swatch"
-        class:is-active={option.token === colorToken}
-        style={`--swatch: var(--notes-swatch-${option.token})`}
-        title={option.label}
-        aria-label={`底色：${option.label}`}
-        aria-pressed={option.token === colorToken}
-        on:click={() => pickColor(option.token)}
-      ></button>
-    {/each}
-  </div>
 </li>
 
 <style>
@@ -337,57 +344,67 @@
     outline: 2px solid var(--notes-accent-soft);
   }
 
-  /* 色点：常驻不隐藏。藏起来就成了「要先用鼠标找」，与「一键换色」矛盾；
-     尺寸压到 11px 让它足够安静。 */
-  .notes-swatches {
+  /* 色带：6 条 9×14 的竖条紧挨着，拼成一条分段色带。
+     放在置顶/删除左侧，共用工具条的显隐，不额外占一行高度。
+     靠在一起但保留 1px 分隔线，否则「默认」和「灰蓝」两块会糊成一片。 */
+  .notes-strip {
     display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 2px 0;
+    align-items: stretch;
+    height: 14px;
+    margin-right: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--notes-hairline);
   }
 
   .notes-swatch {
-    width: 15px;
-    height: 15px;
+    width: 9px;
+    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: pointer;
-  }
-
-  .notes-swatch::before {
-    content: '';
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
+    border-radius: 0;
     background: var(--swatch);
-    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.08);
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    cursor: pointer;
+    opacity: 0.82;
+    transition: opacity var(--transition-fast), filter var(--transition-fast);
   }
 
-  .notes-swatch:hover::before {
-    transform: scale(1.15);
+  .notes-swatch + .notes-swatch {
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.35);
   }
 
-  .notes-swatch.is-active::before {
-    box-shadow:
-      inset 0 0 0 1px rgba(15, 23, 42, 0.1),
-      0 0 0 1.5px var(--notes-panel),
-      0 0 0 3px var(--notes-text);
+  .notes-swatch:hover {
+    opacity: 1;
+    filter: brightness(1.06);
+  }
+
+  /* 暗色下的色块本来就深，1.06 的提亮看不出来，单独加大一档。 */
+  :global([data-theme='dark']) .notes-swatch:hover {
+    filter: brightness(1.24);
+  }
+
+  .notes-swatch.is-active {
+    opacity: 1;
+  }
+
+  .notes-swatch svg {
+    width: 7px;
+    height: 7px;
+    fill: none;
+    stroke: var(--notes-text);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.75;
+    pointer-events: none;
   }
 
   .notes-swatch:focus-visible {
-    outline: none;
-  }
-
-  .notes-swatch:focus-visible::before {
-    box-shadow:
-      0 0 0 1.5px var(--notes-panel),
-      0 0 0 3px var(--notes-accent);
+    outline: 2px solid var(--notes-accent);
+    outline-offset: -2px;
   }
 
   @media (hover: none) {

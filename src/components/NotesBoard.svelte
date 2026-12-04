@@ -331,7 +331,7 @@
           use:sortableList={{
             enabled: true,
             handle: '[data-drag-handle]',
-            filter: '.notes-tool',
+            filter: '.notes-tool, .notes-swatch',
             group: 'notes-pinned',
             onSort: (ids) => handleSort('pinned', ids),
           }}
@@ -360,7 +360,7 @@
           use:sortableList={{
             enabled: true,
             handle: '[data-drag-handle]',
-            filter: '.notes-tool',
+            filter: '.notes-tool, .notes-swatch',
             group: 'notes-regular',
             onSort: (ids) => handleSort('regular', ids),
           }}
