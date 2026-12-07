@@ -141,8 +141,7 @@
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* 抽屉不再画自己的滚动条：页面右侧本来就有一条，两条并排怎么调都吵。
-       长列表用右下角的半透明「回到顶部」代替。 */
+    /* 抽屉不再画自己的滚动条：页面右侧本来就有一条，两条并排怎么调都吵。 */
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -152,4 +151,37 @@
     height: 0;
   }
 
+  /* 手机竖屏：铺满整屏，不留那一条露出底下的缝。
+     此时唯一的出口是顶部的 ✕（点左半边收起的手势在这个宽度下没有空白可用）。 */
+  @media (max-width: 599px) {
+    .notes-drawer {
+      width: 100%;
+      box-shadow: none;
+    }
+
+    .notes-drawer-body {
+      padding-left: max(14px, env(safe-area-inset-left));
+      padding-right: max(14px, env(safe-area-inset-right));
+    }
+  }
+
+  /* 平板竖屏（600–799）：保持 340px 的停靠列，左边留出可点区域方便收起。 */
+  @media (min-width: 600px) and (max-width: 799px) {
+    .notes-drawer {
+      width: min(340px, 100vw);
+      box-shadow: -18px 0 36px -20px rgba(15, 23, 42, 0.32);
+    }
+  }
+
+  /* 窄屏或有触屏（平板横屏时宽度可能 >799px）都要给出口与管理键。 */
+  @media (max-width: 799px), (hover: none) {
+    .notes-drawer-head {
+      display: flex;
+    }
+
+    /* 操作行底部那 8px 就是这里的呼吸位，内容区不再额外留白。 */
+    .notes-drawer-body {
+      padding-top: 0;
+    }
+  }
 </style>
