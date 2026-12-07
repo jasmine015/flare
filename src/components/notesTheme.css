@@ -19,6 +19,9 @@
   --notes-accent-soft: rgba(47, 111, 235, 0.09);
   --notes-danger: #d92d20;
   --notes-danger-soft: rgba(217, 45, 32, 0.09);
+  /* 滚动条：比常规淡一档，避免和页面滚动条抢视线 */
+  --notes-scroll-thumb: rgba(28, 31, 38, 0.18);
+  --notes-scroll-thumb-hover: rgba(28, 31, 38, 0.34);
 
   /* 五档底色：卡片用低饱和填充，色点同色系再深一档，
      这样在浅底上能同时看清「这张卡什么颜色」和「色点在哪」。 */
@@ -52,6 +55,8 @@
   --notes-accent-soft: rgba(122, 166, 255, 0.13);
   --notes-danger: #ff7a7a;
   --notes-danger-soft: rgba(255, 122, 122, 0.14);
+  --notes-scroll-thumb: rgba(231, 233, 236, 0.2);
+  --notes-scroll-thumb-hover: rgba(231, 233, 236, 0.36);
 
   /* 暗色下把浅色压到 8% 明度附近：既保住色相，又不刺眼。 */
   --notes-tint-yellow: #2a2418;

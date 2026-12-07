@@ -63,6 +63,9 @@
 <style>
   .notes-page {
     min-height: 100dvh;
+    /* 和抽屉同一块面板色：之前这里是透明的，首页的背景渐变会透上来，
+       同一份便签在抽屉和独立页看起来像两个东西。 */
+    background: var(--notes-panel);
     color: var(--notes-text);
   }
 

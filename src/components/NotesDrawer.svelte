@@ -92,7 +92,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    height: 36px;
+    height: 54px;
     padding: 0 12px;
     flex: none;
   }
@@ -135,6 +135,28 @@
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* 细滚动条：抽屉自己有滚动条，页面右侧还有一条，两条并排很吵。
+       这里只做 6px、低对比度，尽量让它退到背景里。 */
+    scrollbar-width: thin;
+    scrollbar-color: var(--notes-scroll-thumb) transparent;
+  }
+
+  .notes-drawer-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .notes-drawer-body::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .notes-drawer-body::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--notes-scroll-thumb);
+  }
+
+  .notes-drawer-body::-webkit-scrollbar-thumb:hover {
+    background: var(--notes-scroll-thumb-hover);
   }
 
   @media (max-width: 799px) {
@@ -148,6 +170,11 @@
   @media (max-width: 799px), (hover: none) {
     .notes-drawer-head {
       display: flex;
+    }
+
+    /* 操作行已经占住顶部空白，内容区不再额外留 14px，否则按钮看起来还是贴顶。 */
+    .notes-drawer-body {
+      padding-top: 2px;
     }
   }
 </style>
