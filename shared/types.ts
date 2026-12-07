@@ -130,7 +130,8 @@ export interface ContentLayoutSetting {
 }
 
 export interface NavigationSetting {
-  position: 'left' | 'top'
+  // hidden：完全隐藏分类导航（首页只留内容，靠滚动或搜索找东西）
+  position: 'left' | 'top' | 'hidden'
   always_expanded: boolean
   top_layout: 'scroll' | 'wrap'
 }
@@ -171,6 +172,8 @@ export interface Settings {
   footer_html: string
   most_visited_count: number
   site_title_show: boolean
+  // 首页右上角那组快捷按钮（便签 / 后台）是否显示；关掉可避免压住顶部导航
+  home_actions_show: boolean
 }
 
 // ========== API 统一响应包络 ==========
@@ -295,6 +298,7 @@ export interface PublicSettings {
   custom_js: string
   most_visited_count: number
   site_title_show: boolean
+  home_actions_show: boolean
 }
 
 // GET /api/config （极简公开配置，登录页用）

@@ -150,7 +150,7 @@
             </button>
           {/each}
         </nav>
-      {:else}
+      {:else if previewSettings.navigation.position === 'left'}
         <nav
           class="preview-nav preview-nav-left"
           class:expanded={previewSettings.navigation.always_expanded}

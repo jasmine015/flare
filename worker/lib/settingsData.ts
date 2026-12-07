@@ -73,6 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   footer_html: '',
   most_visited_count: 8,
   site_title_show: true,
+  home_actions_show: true,
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -120,7 +121,7 @@ function normalizeNavigationSetting(value: unknown): Settings['navigation'] {
 
 export function isValidNavigationSetting(value: unknown): value is Settings['navigation'] {
   if (!isRecord(value)) return false
-  if (value.position !== 'left' && value.position !== 'top') return false
+  if (value.position !== 'left' && value.position !== 'top' && value.position !== 'hidden') return false
   if (typeof value.always_expanded !== 'boolean') return false
   // 旧数据无 top_layout：缺失/非法安全降级为 'scroll'，不丢弃 navigation
   if (value.top_layout === undefined) value.top_layout = 'scroll'
@@ -161,6 +162,7 @@ export function settingsFromRawMap(raw: Map<string, unknown>): Settings {
   out.navigation = normalizeNavigationSetting(raw.get('navigation'))
   out.most_visited_count = Math.min(20, Math.max(0, Math.round(Number(out.most_visited_count) || 0)))
   out.site_title_show = raw.has('site_title_show') ? Boolean(raw.get('site_title_show')) : true
+  out.home_actions_show = raw.has('home_actions_show') ? Boolean(raw.get('home_actions_show')) : true
   return out
 }
 

@@ -22,6 +22,11 @@
     void syncForm()
   }
 
+  function setHomeActions(value: boolean): void {
+    form.home_actions_show = value
+    void syncForm()
+  }
+
   function setTopLayout(value: boolean): void {
     // Switch on = 分行显示(wrap)；off = 横向滚动(scroll)
     form.navigation.top_layout = value ? 'wrap' : 'scroll'
@@ -37,7 +42,7 @@
     <h3>分类导航</h3>
     <div class="navigation-grid">
       <div class="field">
-        <span class="field-label">显示位置 <Tooltip text="左侧：侧边悬浮展开；顶部：顶部吸顶横向滚动条。" /></span>
+        <span class="field-label">显示位置 <Tooltip text="左侧：侧边悬浮展开；顶部：顶部吸顶横向滚动条；不显示：完全隐藏分类导航，首页只留内容。" /></span>
         <div class="segmented-control" role="radiogroup" aria-label="导航栏显示位置">
           <label class:active={form.navigation.position === 'left'}>
             <input
@@ -56,6 +61,15 @@
               on:change={() => void syncForm()}
             />
             <span>顶部固定</span>
+          </label>
+          <label class:active={form.navigation.position === 'hidden'}>
+            <input
+              type="radio"
+              bind:group={form.navigation.position}
+              value="hidden"
+              on:change={() => void syncForm()}
+            />
+            <span>不显示</span>
           </label>
         </div>
       </div>
@@ -85,6 +99,22 @@
           on:change={(event) => setTopLayout(event.detail)}
         />
       </div>
+    </div>
+  </div>
+
+  <div class="settings-subsection">
+    <h3>右上角快捷按钮</h3>
+    <div class="nav-switch-row">
+      <span class="nav-switch-copy">
+        显示便签与后台按钮
+        <Tooltip text="关掉后首页右上角不再出现这组按钮，顶部导航滑动时不会被压住。便签仍可点屏幕右半边空白打开，或用 /notes、/admin 地址进入。" />
+      </span>
+      <Switch
+        checked={form.home_actions_show}
+        disabled={saving}
+        ariaLabel="显示右上角快捷按钮"
+        on:change={(event) => setHomeActions(event.detail)}
+      />
     </div>
   </div>
 

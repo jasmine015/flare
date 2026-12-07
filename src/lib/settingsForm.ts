@@ -1,4 +1,4 @@
-import type { BackgroundPresetId, BackgroundSetting, SearchEngine, SearchEngineSetting, ThemeMode } from '../../shared/types'
+import type { BackgroundPresetId, BackgroundSetting, SearchEngine, SearchEngineSetting, Settings, ThemeMode } from '../../shared/types'
 import type { SettingsFormValue } from './appData'
 import { parseCssColor, splitCssColorAlpha } from './color'
 import {
@@ -85,6 +85,7 @@ export const emptySettingsForm: SettingsFormModel = {
   footer_html: '',
   most_visited_count: 8,
   site_title_show: true,
+  home_actions_show: true,
 }
 
 export function cloneSettingsForm(source: SettingsFormModel): SettingsFormModel {
@@ -125,6 +126,7 @@ export function cloneSettingsForm(source: SettingsFormModel): SettingsFormModel 
     footer_html: source.footer_html,
     most_visited_count: source.most_visited_count,
     site_title_show: source.site_title_show,
+    home_actions_show: source.home_actions_show,
   }
 }
 
@@ -234,13 +236,14 @@ export function createSettingsFormState(
       margin_bottom: typeof contentLayout?.margin_bottom === 'number' ? contentLayout.margin_bottom : 0,
     },
     navigation: {
-      position: navigation?.position === 'top' ? 'top' : 'left',
+      position: normalizeNavPosition(navigation?.position),
       always_expanded: navigation?.always_expanded ?? false,
       top_layout: navigation?.top_layout === 'wrap' ? 'wrap' : 'scroll',
     },
     footer_html: source?.footer_html ?? '',
     most_visited_count: typeof source?.most_visited_count === 'number' ? source.most_visited_count : 8,
     site_title_show: source?.site_title_show ?? true,
+    home_actions_show: source?.home_actions_show ?? true,
   }
 }
 
@@ -319,14 +322,21 @@ export function normalizeSettingsForm(source: SettingsFormModel): SettingsFormMo
       margin_bottom: clampNumber(source.content_layout.margin_bottom, 0, 50),
     },
     navigation: {
-      position: source.navigation.position === 'top' ? 'top' : 'left',
+      position: normalizeNavPosition(source.navigation.position),
       always_expanded: Boolean(source.navigation.always_expanded),
       top_layout: source.navigation.top_layout === 'wrap' ? 'wrap' : 'scroll',
     },
     footer_html: source.footer_html.trim(),
     most_visited_count: clampNumber(source.most_visited_count, 0, 20),
     site_title_show: Boolean(source.site_title_show),
+    home_actions_show: Boolean(source.home_actions_show),
   }
+}
+
+// 导航位置只有三档；未知值一律回落到左侧悬浮（老数据缺字段时也走这里）。
+function normalizeNavPosition(input: unknown): Settings['navigation']['position'] {
+  if (input === 'top' || input === 'hidden') return input
+  return 'left'
 }
 
 export function clampNumber(input: number, min: number, max: number): number {

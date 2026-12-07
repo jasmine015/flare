@@ -7,7 +7,6 @@
     type BookmarkReorganizeReq,
     type Category,
     type ChangePasswordReq,
-    type ThemeMode,
   } from '../shared/types'
   import ConfirmDialog from './components/ConfirmDialog.svelte'
   import Toast from './components/Toast.svelte'
@@ -71,11 +70,10 @@
   } from './lib/appNavigation'
   import { createOptimisticSortState, runOptimisticSort } from './lib/appSortQueue'
   import { getAdminBookmarkCategoryOptions } from './lib/adminListState'
-  import { getNextThemePreference, resolveAppThemeState } from './lib/appThemeState'
+  import { resolveAppThemeState } from './lib/appThemeState'
   import type { ImportSource } from './lib/importData'
   import { pruneBookmarkIconCacheStorageBackedByLocalStorage } from './lib/localBookmarkIconCache'
   import { adminStore, authStore, configStore, isAuthenticated, publicStore } from './lib/stores'
-  import { readPreferredThemeMode, writePreferredThemeMode } from './lib/themePreference'
   import {
     applyConfigFromSettings,
     applyLocalBookmarkDelete,
@@ -189,7 +187,6 @@
   let settingsError = ''
 
   let importExportState = createImportExportState()
-  let preferredThemeMode: ThemeMode | null = null
   let prefersReducedMotion = false
   // 只在浏览器里创建：SSR/测试环境没有 document 和 URL.createObjectURL。
   let customScriptController: CustomScriptController | null = null
@@ -231,11 +228,11 @@
   let handleSystemThemeChange: ((event: MediaQueryListEvent) => void) | null = null
 
   $: resolvedThemeState = resolveAppThemeState({
-    preferredThemeMode,
+    // 手动切换按钮已移除：主题只跟设置走，避免旧的本地偏好盖掉后台设置。
+    preferredThemeMode: null,
     configuredThemeMode: publicData?.settings.theme,
     systemPrefersDark,
   })
-  $: themeMode = resolvedThemeState.themeMode
   $: activeTheme = resolvedThemeState.activeTheme
 
   $: homeBackgroundStyle = buildHomeBackground(publicData?.settings ?? null, activeTheme)
@@ -269,11 +266,6 @@
   // controller 内部还做了幂等，即使这条语句被多余触发也不会重复执行。
   $: customScriptController?.apply(publicData?.settings?.custom_js)
 
-  function setPreferredThemeMode(mode: ThemeMode): void {
-    preferredThemeMode = mode
-    writePreferredThemeMode(mode)
-  }
-
   function scheduleBookmarkIconCachePrune(): void {
     if (typeof window === 'undefined') return
 
@@ -290,10 +282,6 @@
     }
 
     window.setTimeout(prune, 1500)
-  }
-
-  function handleToggleTheme(): void {
-    setPreferredThemeMode(getNextThemePreference(themeMode))
   }
 
   function requestConfirmation(options: ConfirmDialogInput): Promise<boolean> {
@@ -985,7 +973,6 @@
   }
 
   onMount(() => {
-    preferredThemeMode = readPreferredThemeMode()
     customScriptController = createCustomScriptController(createBrowserCustomScriptHost())
 
     if (typeof window !== 'undefined' && window.matchMedia) {
@@ -1066,19 +1053,14 @@
           settings={publicData?.settings ?? null}
           title={homeTitle}
           isAuthenticated={$isAuthenticated}
-          authLoading={$authStore.loading}
           onOpenCreateBookmark={handleOpenCreateBookmark}
           onEditBookmark={handleEditBookmark}
           onReorganizeBookmarks={handleReorganizeBookmarks}
           onSwitchToAdmin={handleSwitchToAdmin}
-          onLogout={handleLogout}
           onOpenLogin={handleOpenLogin}
           onOpenNotes={handleOpenNotes}
           onCloseNotes={handleCloseNotesDrawer}
           notesOpen={notesDrawerOpen}
-          activeTheme={activeTheme}
-          activeThemeMode={themeMode}
-          onToggleTheme={handleToggleTheme}
         />
 
         {#if notesDrawerOpen && NotesDrawerComponent}

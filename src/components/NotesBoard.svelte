@@ -305,7 +305,7 @@
         on:input={handleDraftInput}
         on:keydown={handleKeydown}
         placeholder="记点什么…"
-        rows={variant === 'page' ? 3 : 2}
+        rows={2}
         maxlength={MAX_NOTE_CONTENT_LENGTH}
         aria-label="新便签内容"
       ></textarea>
@@ -414,22 +414,11 @@
   .notes-board--page {
     gap: 10px;
     max-width: 680px;
-    min-height: calc(100dvh - 88px);
     margin: 0 auto;
   }
 
-  /* /notes 页把输入条放到最后并贴底：手机上单手就能记，
-     键盘弹起时浏览器会把它一起顶上去。内容不足一屏时靠 margin-top:auto 落到页尾。 */
-  .notes-board--page .notes-composer {
-    order: 2;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: auto;
-    margin-bottom: max(8px, env(safe-area-inset-bottom));
-    background: var(--notes-panel);
-    box-shadow: 0 -14px 24px -18px rgba(15, 23, 42, 0.35);
-  }
+  /* /notes 页与抽屉同一套顺序：输入框在最上面，跟着列表一起滚走（不吸顶）。
+     滚动由外层 .notes-page-body 负责，这里只排内容。 */
 
   .notes-gate {
     display: flex;

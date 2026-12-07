@@ -1,17 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import type { ThemeMode } from '../../shared/types'
 
   type AsyncVoid<T = void> = T | Promise<T>
   const BACK_TO_TOP_VISIBILITY_OFFSET = 320
 
   export let isAuthenticated = false
-  export let authLoading = false
-  export let activeTheme: 'light' | 'dark' = 'light'
-  export let activeThemeMode: ThemeMode = 'auto'
-  export let onToggleTheme: (() => AsyncVoid) | undefined = undefined
+  // 深浅色只在设置里改、退出登录只在后台里点，所以首页不再放这两个按钮。
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
-  export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
   // 便签是登录后的私有功能：访客看到这个按钮只会被弹一次登录框，
   // 所以在未登录时干脆不出现（/notes 页面本身仍会提示登录）。
@@ -21,25 +16,8 @@
 
   let showBackToTop = false
 
-  $: currentThemeLabel = activeThemeMode === 'auto'
-    ? `跟随系统，当前${activeTheme === 'dark' ? '暗色' : '浅色'}`
-    : activeThemeMode === 'dark' ? '暗色模式' : '浅色模式'
-  $: nextThemeLabel = activeThemeMode === 'light'
-    ? '暗色模式'
-    : activeThemeMode === 'dark' ? '跟随系统' : '浅色模式'
-  $: themeToggleLabel = `当前${currentThemeLabel}，点击切换到${nextThemeLabel}`
-  $: themeToggleIcon = activeThemeMode === 'auto' ? 'A' : activeTheme === 'dark' ? '☾' : '☀'
-
-  function handleToggleTheme() {
-    void onToggleTheme?.()
-  }
-
   function handleSwitchToAdmin() {
     void onSwitchToAdmin?.()
-  }
-
-  function handleLogout() {
-    void onLogout?.()
   }
 
   function handleOpenLogin() {
@@ -86,18 +64,6 @@
       </svg>
     </button>
   {/if}
-  <button
-    type="button"
-    class="icon-button theme-toggle-button"
-    data-testid="home-theme-toggle"
-    class:is-dark={activeTheme === 'dark'}
-    class:is-auto={activeThemeMode === 'auto'}
-    on:click={handleToggleTheme}
-    title={themeToggleLabel}
-    aria-label={themeToggleLabel}
-  >
-    {themeToggleIcon}
-  </button>
   {#if isAuthenticated}
     <button
       type="button"
@@ -108,17 +74,6 @@
       aria-label="管理后台"
     >
       &#9881;
-    </button>
-    <button
-      type="button"
-      class="icon-button"
-      data-testid="home-logout-button"
-      on:click={handleLogout}
-      disabled={authLoading}
-      title="退出登录"
-      aria-label="退出登录"
-    >
-      &#8618;
     </button>
   {:else}
     <button
@@ -228,35 +183,6 @@
     background: rgba(255, 255, 255, 0.95);
     border-color: rgba(37, 99, 235, 0.45);
     transform: translateY(-1px);
-  }
-
-  .theme-toggle-button {
-    color: #0f172a;
-    font-weight: 700;
-  }
-
-  .theme-toggle-button.is-dark {
-    background: rgba(15, 23, 42, 0.82);
-    color: #e5eefb;
-  }
-
-  .theme-toggle-button.is-auto {
-    background: rgba(14, 165, 233, 0.16);
-    border-color: rgba(14, 165, 233, 0.42);
-    color: #075985;
-    font-size: 0.95rem;
-    letter-spacing: 0;
-  }
-
-  :global([data-theme='dark']) .theme-toggle-button.is-auto {
-    background: rgba(14, 165, 233, 0.22);
-    border-color: rgba(125, 211, 252, 0.46);
-    color: #bae6fd;
-  }
-
-  .icon-button:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
   }
 
   :global([data-theme='dark']) .icon-button {

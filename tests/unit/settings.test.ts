@@ -39,6 +39,7 @@ const settings: Settings = {
   footer_html: '<p>Footer</p>',
   most_visited_count: 8,
   site_title_show: true,
+  home_actions_show: true,
 }
 
 describe('shared settings metadata', () => {

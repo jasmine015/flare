@@ -8,7 +8,7 @@
   import HomeEmptyPanel from '../components/HomeEmptyPanel.svelte'
   import HomeFloatingActions from '../components/HomeFloatingActions.svelte'
   import HomeHeroSearch from '../components/HomeHeroSearch.svelte'
-  import type { BookmarkReorganizeReq, NavigationSetting, PublicBookmark, PublicCategory, PublicSettings, ThemeMode } from '../../shared/types'
+  import type { BookmarkReorganizeReq, NavigationSetting, PublicBookmark, PublicCategory, PublicSettings } from '../../shared/types'
   import {
     bookmarkMatchesSearch,
     clampTitleFontSize,
@@ -49,19 +49,14 @@
   export let settings: PublicSettings | null = null
   export let title = ''
   export let isAuthenticated = false
-  export let authLoading = false
   export let onOpenCreateBookmark: ((categoryId?: string | number) => AsyncVoid) | undefined = undefined
   export let onEditBookmark: ((bookmark: PublicBookmark) => AsyncVoid) | undefined = undefined
   export let onReorganizeBookmarks: ((categoryOrders: BookmarkReorganizeReq['category_orders']) => AsyncVoid) | undefined = undefined
   export let onSwitchToAdmin: (() => AsyncVoid) | undefined = undefined
-  export let onLogout: (() => AsyncVoid) | undefined = undefined
   export let onOpenLogin: (() => AsyncVoid) | undefined = undefined
   export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
   export let onCloseNotes: (() => AsyncVoid) | undefined = undefined
   export let notesOpen = false
-  export let activeTheme: 'light' | 'dark' = 'light'
-  export let activeThemeMode: ThemeMode = 'auto'
-  export let onToggleTheme: (() => AsyncVoid) | undefined = undefined
 
   let searchQuery = ''
   let deferredSearchQuery = ''
@@ -118,6 +113,10 @@
   $: contentMaxWidth = `${contentLayout.max_width}${contentLayout.max_width_unit}`
   $: navigation = settings?.navigation ?? { position: 'left', always_expanded: false, top_layout: 'scroll' } satisfies NavigationSetting
   $: isTopNavigation = navigation.position === 'top'
+  // 「不显示」：整条分类导航都不渲染，内容区也不再为它留白。
+  $: navHidden = navigation.position === 'hidden'
+  // 老数据没有这个字段时按显示处理。
+  $: showFloatingActions = settings?.home_actions_show ?? true
   $: navigationScrollOffset = isTopNavigation ? TOP_NAV_SCROLL_TOP_OFFSET : LEFT_NAV_SCROLL_TOP_OFFSET
   $: cardTextColor = settings?.card_text_color?.trim() ?? ''
   let topNavHeight = 0
@@ -394,19 +393,16 @@
   on:pointerdown={handleShellPointerDown}
   on:click={handleShellClick}
 >
-  <HomeFloatingActions
-    {isAuthenticated}
-    {authLoading}
-    {activeTheme}
-    {activeThemeMode}
-    {onToggleTheme}
-    {onSwitchToAdmin}
-    {onLogout}
-    {onOpenLogin}
-    {onOpenNotes}
-    {notesOpen}
-    topNavigation={isTopNavigation}
-  />
+  {#if showFloatingActions}
+    <HomeFloatingActions
+      {isAuthenticated}
+      {onSwitchToAdmin}
+      {onOpenLogin}
+      {onOpenNotes}
+      {notesOpen}
+      topNavigation={isTopNavigation}
+    />
+  {/if}
 
   <HomeHeroSearch
     {pageTitle}
@@ -417,14 +413,16 @@
     bind:query={searchQuery}
   />
 
-  <Sidebar
-    items={navigationSections}
-    {activeId}
-    {navigation}
-    onNavigate={handleNavigate}
-    onPersistentExpansionChange={(expanded) => (persistentLeftExpanded = expanded)}
-    onTopNavHeightChange={(height) => (topNavHeight = height)}
-  />
+  {#if !navHidden}
+    <Sidebar
+      items={navigationSections}
+      {activeId}
+      {navigation}
+      onNavigate={handleNavigate}
+      onPersistentExpansionChange={(expanded) => (persistentLeftExpanded = expanded)}
+      onTopNavHeightChange={(height) => (topNavHeight = height)}
+    />
+  {/if}
 
   <div class="content-layout" bind:this={contentAnchor}>
     <main class="content-panel">
