@@ -12,6 +12,8 @@
   // 所以在未登录时干脆不出现（/notes 页面本身仍会提示登录）。
   export let onOpenNotes: (() => AsyncVoid) | undefined = undefined
   export let notesOpen = false
+  // 设置里的开关只控制便签按钮；设置（≡）按钮始终保留。
+  export let showNotes = true
   export let topNavigation = false
 
   let showBackToTop = false
@@ -46,7 +48,7 @@
 </script>
 
 <div class="floating-actions" class:below-top-navigation={topNavigation}>
-  {#if isAuthenticated && onOpenNotes}
+  {#if showNotes && isAuthenticated && onOpenNotes}
     <button
       type="button"
       class="icon-button notes-button"
@@ -73,7 +75,9 @@
       title="管理后台"
       aria-label="管理后台"
     >
-      &#9881;
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13" />
+      </svg>
     </button>
   {:else}
     <button
@@ -84,7 +88,9 @@
       title="管理员登录"
       aria-label="管理员登录"
     >
-      &#9881;
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5.5 7.5h13M5.5 12h13M5.5 16.5h13" />
+      </svg>
     </button>
   {/if}
 </div>
@@ -122,12 +128,15 @@
     top: 1.125rem;
   }
 
+  /* 回顶按钮浮在内容上，和右上角那组不同：它需要一点衬底才看得清。 */
   .back-to-top-button {
     position: fixed;
     right: max(1.25rem, env(safe-area-inset-right));
     bottom: max(1.25rem, env(safe-area-inset-bottom));
     z-index: 50;
     color: #2563eb;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(6px);
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
   }
 
@@ -144,8 +153,9 @@
   /* 圆角的便签按钮常驻在右下角，位置固定在「返回顶部」正上方，
      这样返回顶部出现/消失时按钮不会跟着跳。 */
   /* 便签按钮并入右上角按钮组，排在最左边，与其余按钮共用 .icon-button 尺寸。 */
+  /* 与设置按钮同为灰色图案；只有抽屉展开时才转为强调色作为状态提示。 */
   .notes-button {
-    color: #2563eb;
+    color: inherit;
   }
 
   .notes-button svg {
@@ -159,54 +169,64 @@
   }
 
   .notes-button.is-open {
-    background: rgba(37, 99, 235, 0.14);
-    border-color: rgba(37, 99, 235, 0.42);
+    color: #2f6feb;
+    opacity: 1;
   }
 
+  /* 只有图案，没有衬底和描边：按钮靠图标本身的深浅与背景区分。 */
   .icon-button {
     width: 2.5rem;
     height: 2.5rem;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.82);
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: #6b7280;
     font-size: 1.15rem;
     line-height: 1;
     cursor: pointer;
-    transition: background var(--transition-base), border-color var(--transition-base), transform var(--transition-base);
+    transition: color var(--transition-base), opacity var(--transition-base);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
+    opacity: 0.88;
   }
 
   .icon-button:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.95);
-    border-color: rgba(37, 99, 235, 0.45);
-    transform: translateY(-1px);
+    color: #374151;
+    opacity: 1;
+  }
+
+  .icon-button:focus-visible {
+    outline: 2px solid rgba(47, 111, 235, 0.55);
+    outline-offset: 2px;
+  }
+
+  .icon-button svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
   }
 
   :global([data-theme='dark']) .icon-button {
-    background: rgba(15, 23, 42, 0.7);
-    border-color: rgba(148, 163, 184, 0.32);
-    color: #e5eefb;
+    color: #cbd5e1;
   }
 
   :global([data-theme='dark']) .icon-button:hover:not(:disabled) {
-    background: rgba(15, 23, 42, 0.85);
+    color: #f1f5f9;
   }
 
   :global([data-theme='dark']) .back-to-top-button {
     color: #7dd3fc;
+    background: rgba(15, 23, 42, 0.72);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   }
 
-  :global([data-theme='dark']) .notes-button {
-    color: #7dd3fc;
-  }
-
   :global([data-theme='dark']) .notes-button.is-open {
-    background: rgba(125, 211, 252, 0.16);
-    border-color: rgba(125, 211, 252, 0.42);
+    color: #8ab4ff;
   }
 
   @media (max-width: 799px) {

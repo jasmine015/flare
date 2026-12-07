@@ -172,7 +172,7 @@ export interface Settings {
   footer_html: string
   most_visited_count: number
   site_title_show: boolean
-  // 首页右上角那组快捷按钮（便签 / 后台）是否显示；关掉可避免压住顶部导航
+  // 首页右上角的便签按钮是否显示（设置按钮不受此开关影响）
   home_actions_show: boolean
 }
 

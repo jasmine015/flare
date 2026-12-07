@@ -106,8 +106,8 @@
     <h3>右上角快捷按钮</h3>
     <div class="nav-switch-row">
       <span class="nav-switch-copy">
-        显示便签与后台按钮
-        <Tooltip text="关掉后首页右上角不再出现这组按钮，顶部导航滑动时不会被压住。便签仍可点屏幕右半边空白打开，或用 /notes、/admin 地址进入。" />
+        显示便签按钮
+        <Tooltip text="只控制便签按钮：关掉后首页右上角只剩设置按钮，顶部导航滑动时不容易被压住。便签仍可点屏幕右半边空白打开，或访问 /notes。设置按钮不会隐藏。" />
       </span>
       <Switch
         checked={form.home_actions_show}

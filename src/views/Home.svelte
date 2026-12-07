@@ -115,8 +115,8 @@
   $: isTopNavigation = navigation.position === 'top'
   // 「不显示」：整条分类导航都不渲染，内容区也不再为它留白。
   $: navHidden = navigation.position === 'hidden'
-  // 老数据没有这个字段时按显示处理。
-  $: showFloatingActions = settings?.home_actions_show ?? true
+  // 老数据没有这个字段时按显示处理。这个开关只管便签按钮，设置按钮常驻。
+  $: showNotesButton = settings?.home_actions_show ?? true
   $: navigationScrollOffset = isTopNavigation ? TOP_NAV_SCROLL_TOP_OFFSET : LEFT_NAV_SCROLL_TOP_OFFSET
   $: cardTextColor = settings?.card_text_color?.trim() ?? ''
   let topNavHeight = 0
@@ -393,16 +393,15 @@
   on:pointerdown={handleShellPointerDown}
   on:click={handleShellClick}
 >
-  {#if showFloatingActions}
-    <HomeFloatingActions
-      {isAuthenticated}
-      {onSwitchToAdmin}
-      {onOpenLogin}
-      {onOpenNotes}
-      {notesOpen}
-      topNavigation={isTopNavigation}
-    />
-  {/if}
+  <HomeFloatingActions
+    {isAuthenticated}
+    {onSwitchToAdmin}
+    {onOpenLogin}
+    {onOpenNotes}
+    {notesOpen}
+    showNotes={showNotesButton}
+    topNavigation={isTopNavigation}
+  />
 
   <HomeHeroSearch
     {pageTitle}
