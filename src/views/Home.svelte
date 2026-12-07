@@ -348,8 +348,9 @@
     pointerOrigin = { x: event.clientX, y: event.clientY }
   }
 
-  // 触屏手势：右半屏向左滑开抽屉。起点离右边缘 30px 以内不响应，
-  // 否则安卓手势导航会先把事件吃掉（那是系统返回）。
+  // 触屏手势：全区域向左滑开抽屉（不限起手位置，贴着导航或卡片都能起）。
+  // 起点离右边缘 30px 以内不响应，否则安卓手势导航会先把事件吃掉（那是系统返回）；
+  // 输入框、导航、抽屉内部和拖拽手柄上起手也不响应，避免和它们打架。
   $: notesSwipe = {
     direction: 'left' as const,
     onTrigger: () => {
@@ -357,7 +358,6 @@
     },
     disabled: () => notesOpen || !isAuthenticated,
     insetRight: 30,
-    startZone: 0.6,
     // 卡片是链接，但横滑不会点开它，所以不必排除——否则手机上一屏都是卡片，手势永远起不来。
     ignore: 'textarea, input, select, nav, .notes-drawer, [data-drag-handle], [contenteditable="true"]',
   }
