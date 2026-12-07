@@ -72,7 +72,7 @@
   /* 返回键浮在左上角，不占一整行高度，也不画分割线。 */
   .notes-back {
     position: fixed;
-    top: calc(14px + env(safe-area-inset-top));
+    top: calc(14px + var(--notes-safe-top));
     left: 16px;
     z-index: 5;
     width: 30px;
@@ -110,7 +110,7 @@
   .notes-manage {
     display: none;
     position: fixed;
-    top: calc(14px + env(safe-area-inset-top));
+    top: calc(14px + var(--notes-safe-top));
     left: 54px;
     z-index: 5;
     width: 30px;
@@ -143,12 +143,12 @@
   }
 
   .notes-page-body {
-    padding: calc(56px + env(safe-area-inset-top)) 16px 0;
+    padding: calc(56px + var(--notes-safe-top)) 16px 0;
   }
 
   @media (max-width: 599px) {
     .notes-page-body {
-      padding: calc(52px + env(safe-area-inset-top)) 12px 0;
+      padding: calc(52px + var(--notes-safe-top)) 12px 0;
     }
   }
 

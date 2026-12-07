@@ -7,6 +7,19 @@
    - #8AB4FF on #1D2026 = 7.6:1
    - #FFFFFF on #2F6FEB = 4.6:1 */
 
+/* 顶部安全区：只有「装到主屏」（standalone / fullscreen）时才让位。
+   浏览器里页面本身已经在工具栏下面，再让一次就是顶部一大块空白——
+   Via、部分 Android WebView 在 viewport-fit=cover 下会把状态栏高度算进 inset。 */
+:root {
+  --notes-safe-top: 0px;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --notes-safe-top: env(safe-area-inset-top, 0px);
+  }
+}
+
 .notes-surface {
   --notes-panel: #ffffff;
   --notes-fill: #f3f4f6;

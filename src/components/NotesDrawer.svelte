@@ -80,7 +80,7 @@
     display: flex;
     flex-direction: column;
     width: var(--notes-dock-width, 300px);
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--notes-safe-top);
     background: var(--notes-panel);
     /* 用投影而不是描边分隔左右，避免出现"线框感"。 */
     box-shadow: -18px 0 36px -24px rgba(15, 23, 42, 0.45);
