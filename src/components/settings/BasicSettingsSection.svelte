@@ -192,7 +192,7 @@
             on:error={() => (previewFailed = true)}
           />
         {:else if !form.favicon_url}
-          <img class="favicon-preview" src="/icon.png" alt="" width="24" height="24" />
+          <img class="favicon-preview" src="/favicon-note.svg" alt="" width="24" height="24" />
         {:else}
           <span class="favicon-preview favicon-preview--failed" aria-hidden="true"></span>
         {/if}
