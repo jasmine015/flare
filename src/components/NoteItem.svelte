@@ -14,7 +14,8 @@
   export let editing = false
   export let pinBusy = false
   export let confirmingDelete = false
-  // 触屏管理态：工具与色带常显，正文不再响应“点一下进编辑”。
+  // 触屏管理态：工具与色带常显。只读态下正文不响应「点一下进编辑」，
+  // 管理态里正文照常可点进编辑（由 NotesBoard 的 canEdit 把关）。
   export let managing = false
 
   export let onEdit: () => void

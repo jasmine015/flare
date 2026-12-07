@@ -56,7 +56,15 @@
   // 桌面（精细指针）不受影响，仍是点一下就能改。
   $: canEdit = !$touchUi || manageMode
   // 进管理态时退出正在进行的正文编辑，避免拖拽与输入框抢焦点。
-  $: if (manageMode && editingId !== null) editingId = null
+  // 必须只在「管理态由关变开」的那一刻清一次：如果写成
+  // `$: if (manageMode && editingId !== null) editingId = null`，
+  // 那么管理态里点正文刚把 editingId 设上，这条语句就会被重新触发
+  // 并立刻把它清掉——表现为「点了编辑键仍点不进编辑」。
+  let manageModePrev = manageMode
+  $: if (manageMode !== manageModePrev) {
+    manageModePrev = manageMode
+    if (manageMode) editingId = null
+  }
 
   // 登录态就绪后拉一次；退出登录时清空，避免下一个人看到上一个人的便签。
   $: if (isAuthenticated && !loadedOnce) {
