@@ -166,7 +166,7 @@ settingsRoutes.put('/', async (c) => {
     if (!body.navigation || typeof body.navigation !== 'object' || Array.isArray(body.navigation)) {
       return badRequest(c, 'invalid navigation')
     }
-    if (!['left', 'top'].includes(body.navigation.position)) {
+    if (!['left', 'top', 'hidden'].includes(body.navigation.position)) {
       return badRequest(c, 'invalid navigation.position')
     }
     if (typeof body.navigation.always_expanded !== 'boolean') {
