@@ -29,6 +29,7 @@
   } from '../lib/homeData'
   import { getErrorMessage } from '../lib/api'
   import { reorderByIds } from '../lib/reorder'
+  import { swipe } from '../lib/swipeGesture'
   import type { SortTransfer } from '../lib/sortableList'
 
   type AsyncVoid<T = void> = T | Promise<T>
@@ -347,6 +348,20 @@
     pointerOrigin = { x: event.clientX, y: event.clientY }
   }
 
+  // 触屏手势：右半屏向左滑开抽屉。起点离右边缘 30px 以内不响应，
+  // 否则安卓手势导航会先把事件吃掉（那是系统返回）。
+  $: notesSwipe = {
+    direction: 'left' as const,
+    onTrigger: () => {
+      if (!notesOpen) void onOpenNotes?.()
+    },
+    disabled: () => notesOpen || !isAuthenticated,
+    insetRight: 30,
+    startZone: 0.6,
+    // 卡片是链接，但横滑不会点开它，所以不必排除——否则手机上一屏都是卡片，手势永远起不来。
+    ignore: 'textarea, input, select, nav, .notes-drawer, [data-drag-handle], [contenteditable="true"]',
+  }
+
   function handleShellClick(event: MouseEvent): void {
     if (!isAuthenticated || event.defaultPrevented || event.button !== 0) return
     if (window.getSelection()?.toString()) return
@@ -392,6 +407,7 @@
   style={homeShellStyle}
   on:pointerdown={handleShellPointerDown}
   on:click={handleShellClick}
+  use:swipe={notesSwipe}
 >
   <HomeFloatingActions
     {isAuthenticated}

@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import { fly } from 'svelte/transition'
   import NotesBoard from './NotesBoard.svelte'
+  import { touchUi } from '../lib/pointer'
+  import { swipe } from '../lib/swipeGesture'
   import './notesTheme.css'
 
   export let isAuthenticated = false
@@ -11,6 +13,14 @@
   let board: NotesBoard
   // 触屏上的管理态：关着的时候列表最干净，也不响应拖拽。
   let manageMode = false
+
+  // 触屏：抽屉内任意非编辑区域右滑即收起；管理态（正在拖动/换色）不响应。
+  $: closeSwipe = {
+    direction: 'right' as const,
+    onTrigger: () => handleClose(),
+    disabled: () => manageMode,
+    insetLeft: 24,
+  }
 
   function handleClose(): void {
     manageMode = false
@@ -23,8 +33,9 @@
 
   onMount(() => {
     window.addEventListener('keydown', handleKeydown)
-    // 打开抽屉就是为了记东西，光标直接落在输入框。
-    board?.focus()
+    // 桌面：打开抽屉就是为了记东西，光标直接落在输入框。
+    // 触屏：不抢焦点，否则一展开就弹输入法；要写就点一下输入框。
+    if (!$touchUi) board?.focus()
     return () => window.removeEventListener('keydown', handleKeydown)
   })
 </script>
@@ -34,6 +45,7 @@
   class="notes-drawer notes-surface"
   aria-label="便签"
   transition:fly={{ x: 300, duration: 180 }}
+  use:swipe={closeSwipe}
 >
   <!-- 窄屏 / 触屏才有这一行：管理键 + 收起键，不再浮在输入框上面。 -->
   <div class="notes-drawer-head">

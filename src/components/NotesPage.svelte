@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import NotesBoard from './NotesBoard.svelte'
+  import { touchUi } from '../lib/pointer'
+  import { swipe } from '../lib/swipeGesture'
   import './notesTheme.css'
 
   export let isAuthenticated = false
@@ -11,9 +13,17 @@
   // 触屏管理态：和抽屉里那套一致，按键放在顶部左侧。
   let manageMode = false
 
+  // 触屏：整页右滑返回首页；管理态不响应，免得和拖动/换色打架。
+  $: backSwipe = {
+    direction: 'right' as const,
+    onTrigger: () => onBack?.(),
+    disabled: () => manageMode || !onBack,
+    insetLeft: 24,
+  }
+
   onMount(() => {
-    // 直接打开 /notes（手机主屏图标）时，落点就是输入框。
-    board?.focus()
+    // 桌面：直接打开 /notes 时落点就是输入框；触屏不弹输入法。
+    if (!$touchUi) board?.focus()
   })
 </script>
 
@@ -23,7 +33,7 @@
 </svelte:head>
 
 <!-- 结构与抽屉一致：顶部一行按钮（不悬浮、不遮挡内容）+ 下面独立的滚动区。 -->
-<div class="notes-page notes-surface">
+<div class="notes-page notes-surface" use:swipe={backSwipe}>
   <div class="notes-page-head">
     {#if onBack}
       <button type="button" class="notes-back" on:click={() => onBack?.()} aria-label="返回首页">

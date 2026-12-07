@@ -52,6 +52,9 @@
   $: hasMore = notes.length < total
   // 桌面端始终可拖；触屏要先进管理态。
   $: sortEnabled = !$touchUi || manageMode
+  // 触屏默认「只读」：点正文不改字，所有编辑能力都等点了编辑键才开放。
+  // 桌面（精细指针）不受影响，仍是点一下就能改。
+  $: canEdit = !$touchUi || manageMode
   // 进管理态时退出正在进行的正文编辑，避免拖拽与输入框抢焦点。
   $: if (manageMode && editingId !== null) editingId = null
 
@@ -156,8 +159,8 @@
 
   function startEdit(note: Note): void {
     if (savingEditId !== null) return
-    // 管理态下点击正文不进入编辑：此时手指的意图是拖动或换色。
-    if (manageMode) return
+    // 触屏在只读态下点正文不进入编辑：要么先点右上角编辑键，要么在桌面点。
+    if (!canEdit) return
     editingId = note.id
   }
 
