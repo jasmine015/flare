@@ -14,6 +14,7 @@
     upsertNote,
     writeNoteDraft,
   } from '../lib/notes'
+  import { touchUi } from '../lib/pointer'
   import { sortableList } from '../lib/sortableList'
   import { toastStore } from '../lib/toast'
   import NoteItem from './NoteItem.svelte'
@@ -24,6 +25,9 @@
   export let variant: 'drawer' | 'page' = 'drawer'
   export let isAuthenticated = false
   export let onRequestLogin: (() => void) | undefined = undefined
+  // 触屏上的「管理态」：由抽屉/独立页的铅笔键控制。
+  // 关闭时不给拖拽、不露色带与置顶/删除，滑动列表绝不会误排序。
+  export let manageMode = false
 
   let notes: Note[] = []
   let total = 0
@@ -46,6 +50,10 @@
   $: ordered = sortNotes(notes)
   $: segments = splitByPin(ordered)
   $: hasMore = notes.length < total
+  // 桌面端始终可拖；触屏要先进管理态。
+  $: sortEnabled = !$touchUi || manageMode
+  // 进管理态时退出正在进行的正文编辑，避免拖拽与输入框抢焦点。
+  $: if (manageMode && editingId !== null) editingId = null
 
   // 登录态就绪后拉一次；退出登录时清空，避免下一个人看到上一个人的便签。
   $: if (isAuthenticated && !loadedOnce) {
@@ -148,6 +156,8 @@
 
   function startEdit(note: Note): void {
     if (savingEditId !== null) return
+    // 管理态下点击正文不进入编辑：此时手指的意图是拖动或换色。
+    if (manageMode) return
     editingId = note.id
   }
 
@@ -329,7 +339,7 @@
           class="notes-list"
           data-notes-segment="pinned"
           use:sortableList={{
-            enabled: true,
+            enabled: sortEnabled,
             handle: '[data-drag-handle]',
             filter: '.notes-tool, .notes-swatch',
             group: 'notes-pinned',
@@ -348,6 +358,7 @@
               onTogglePin={() => void togglePin(note)}
               onDelete={() => requestDelete(note)}
               onSetColor={(color) => void setColor(note, color)}
+              managing={manageMode}
             />
           {/each}
         </ul>
@@ -358,7 +369,7 @@
           class="notes-list"
           data-notes-segment="regular"
           use:sortableList={{
-            enabled: true,
+            enabled: sortEnabled,
             handle: '[data-drag-handle]',
             filter: '.notes-tool, .notes-swatch',
             group: 'notes-regular',
@@ -377,6 +388,7 @@
               onTogglePin={() => void togglePin(note)}
               onDelete={() => requestDelete(note)}
               onSetColor={(color) => void setColor(note, color)}
+              managing={manageMode}
             />
           {/each}
         </ul>

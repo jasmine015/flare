@@ -9,9 +9,16 @@
   export let onRequestLogin: (() => void) | undefined = undefined
 
   let board: NotesBoard
+  // 触屏上的管理态：关着的时候列表最干净，也不响应拖拽。
+  let manageMode = false
+
+  function handleClose(): void {
+    manageMode = false
+    onClose()
+  }
 
   function handleKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') onClose()
+    if (event.key === 'Escape') handleClose()
   }
 
   onMount(() => {
@@ -28,10 +35,38 @@
   aria-label="便签"
   transition:fly={{ x: 300, duration: 180 }}
 >
-  <button type="button" class="notes-drawer-close" on:click={onClose} aria-label="收起便签">×</button>
+  <!-- 窄屏 / 触屏才有这一行：管理键 + 收起键，不再浮在输入框上面。 -->
+  <div class="notes-drawer-head">
+    <button
+      type="button"
+      class="notes-drawer-action"
+      class:is-active={manageMode}
+      aria-pressed={manageMode}
+      title={manageMode ? '退出管理' : '管理便签'}
+      aria-label={manageMode ? '退出管理' : '管理便签'}
+      on:click={() => (manageMode = !manageMode)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 20h4L18 10l-4-4L4 16v4z" />
+        <path d="M14 6l4 4" />
+      </svg>
+    </button>
+
+    <button type="button" class="notes-drawer-close" on:click={handleClose} aria-label="收起便签">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </div>
 
   <div class="notes-drawer-body">
-    <NotesBoard bind:this={board} variant="drawer" {isAuthenticated} {onRequestLogin} />
+    <NotesBoard
+      bind:this={board}
+      variant="drawer"
+      {isAuthenticated}
+      {onRequestLogin}
+      {manageMode}
+    />
   </div>
 </aside>
 
@@ -51,16 +86,22 @@
     box-shadow: -18px 0 36px -24px rgba(15, 23, 42, 0.45);
   }
 
-  /* 桌面端靠点击左侧空白 / 右上角按钮 / Esc 收起，不需要关闭键；
-     窄屏抽屉几乎铺满，必须留一个明确出口。 */
-  .notes-drawer-close {
+  /* 桌面端靠点击左侧空白 / 右上角按钮 / Esc 收起，不需要这一行。 */
+  .notes-drawer-head {
     display: none;
-    position: absolute;
-    top: calc(10px + env(safe-area-inset-top));
-    right: 12px;
-    z-index: 2;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    flex: none;
+  }
+
+  .notes-drawer-action,
+  .notes-drawer-close {
     width: 28px;
     height: 28px;
+    display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
@@ -68,9 +109,24 @@
     border-radius: 8px;
     background: var(--notes-fill);
     color: var(--notes-muted);
-    font-size: 15px;
-    line-height: 1;
     cursor: pointer;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+
+  .notes-drawer-action svg,
+  .notes-drawer-close svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .notes-drawer-action.is-active {
+    background: var(--notes-accent-soft);
+    color: var(--notes-accent-text);
   }
 
   .notes-drawer-body {
@@ -86,8 +142,11 @@
       width: min(340px, 100vw);
       box-shadow: -18px 0 36px -20px rgba(15, 23, 42, 0.32);
     }
+  }
 
-    .notes-drawer-close {
+  /* 窄屏或有触屏（平板横屏时宽度可能 >799px）都要给出口与管理键。 */
+  @media (max-width: 799px), (hover: none) {
+    .notes-drawer-head {
       display: flex;
     }
   }

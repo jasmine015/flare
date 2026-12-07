@@ -14,6 +14,8 @@
   export let editing = false
   export let pinBusy = false
   export let confirmingDelete = false
+  // 触屏管理态：工具与色带常显，正文不再响应“点一下进编辑”。
+  export let managing = false
 
   export let onEdit: () => void
   export let onSave: (content: string) => void
@@ -81,6 +83,7 @@
 <li
   class="notes-item"
   class:is-pinned={pinned}
+  class:is-managing={managing}
   data-sortable-item
   data-sort-id={note.id}
   data-color={colorToken}
@@ -258,9 +261,16 @@
     transition: opacity var(--transition-fast);
   }
 
-  .notes-item:hover .notes-item-tools,
   .notes-item:focus-within .notes-item-tools {
     opacity: 1;
+  }
+
+  /* 只在真能 hover 的设备上做悬停显示：触屏浏览器会把 :hover 粘住，
+     点一下卡片工具就挂着不走，反而更像“每张卡都带色带”的旧样子。 */
+  @media (hover: hover) and (pointer: fine) {
+    .notes-item:hover .notes-item-tools {
+      opacity: 1;
+    }
   }
 
   .notes-tool {
@@ -408,9 +418,13 @@
     outline-offset: -2px;
   }
 
-  @media (hover: none) {
-    .notes-item-tools {
-      opacity: 1;
-    }
+  /* 触屏管理态：工具与色带常显。之前靠 `@media (hover: none)` 让它们一直显示，
+     结果手机上每张卡都挂着一条色带和两个图标，滑动时还容易误触拖拽。 */
+  .notes-item.is-managing .notes-item-tools {
+    opacity: 1;
+  }
+
+  .notes-item.is-managing .notes-content {
+    cursor: default;
   }
 </style>
