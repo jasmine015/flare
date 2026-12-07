@@ -16,6 +16,8 @@ export const SETTINGS_MAX_LENGTHS = {
   card_background_color: 64,
   card_text_color: 64,
   image_host_url: 2048,
+  // 允许 data:image/base64（小尺寸图标一般 1–8 KB）
+  favicon_url: 16_384,
   custom_css: 65_536,
   custom_js: 65_536,
   footer_html: 65_536,

@@ -18,6 +18,7 @@ const settings: Settings = {
   custom_css: 'body{}',
   custom_js: 'alert(1)',
   image_host_url: '',
+  favicon_url: '',
   search_engine: {
     current: 'Google',
     engines: [{ name: 'Google', icon: '', url_template: 'https://www.google.com/search?q={q}' }],

@@ -59,6 +59,7 @@ export const emptySettingsForm: SettingsFormModel = {
   custom_css: '',
   custom_js: '',
   image_host_url: '',
+  favicon_url: '',
   background: { ...defaultDarkBackground },
   backgrounds: {
     light: { ...defaultLightBackground },
@@ -98,6 +99,7 @@ export function cloneSettingsForm(source: SettingsFormModel): SettingsFormModel 
     custom_css: source.custom_css,
     custom_js: source.custom_js,
     image_host_url: source.image_host_url,
+    favicon_url: source.favicon_url,
     background: { ...source.background },
     backgrounds: {
       light: { ...source.backgrounds.light },
@@ -167,6 +169,7 @@ export function createSettingsFormState(
   return {
     site_title: source?.site_title ?? '',
     site_title_color: source?.site_title_color ?? '#ffffff',
+    favicon_url: source?.favicon_url ?? '',
     site_title_font_size: typeof source?.site_title_font_size === 'number' ? source.site_title_font_size : 32,
     public_mode: source?.public_mode ?? true,
     browser_sync_enabled: source?.browser_sync_enabled ?? false,
@@ -275,6 +278,7 @@ export function normalizeSettingsForm(source: SettingsFormModel): SettingsFormMo
   return {
     site_title: source.site_title.trim(),
     site_title_color: source.site_title_color?.trim() ?? '',
+    favicon_url: (source.favicon_url ?? '').trim(),
     site_title_font_size: clampNumber(source.site_title_font_size, 16, 72),
     public_mode: source.public_mode,
     browser_sync_enabled: Boolean(source.browser_sync_enabled),

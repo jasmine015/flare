@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   custom_css: '',
   custom_js: '',
   image_host_url: '',
+  favicon_url: '',
   search_engine: {
     current: 'Google',
     engines: [

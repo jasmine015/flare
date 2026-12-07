@@ -72,6 +72,7 @@ describe('settings length limits', () => {
       'card_text_color',
       'custom_css',
       'custom_js',
+      'favicon_url',
       'footer_html',
       'image_host_url',
       'site_title',

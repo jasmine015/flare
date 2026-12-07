@@ -13,6 +13,17 @@
   export let form: SettingsFormModel
   export let saving = false
 
+  // 预览图加载失败时先藏起来，避免设置页出现一个破图标。
+  let previewSrc = ''
+  let previewFailed = false
+  $: {
+    const next = form.favicon_url.trim() || '/icon.png'
+    if (next !== previewSrc) {
+      previewSrc = next
+      previewFailed = false
+    }
+  }
+
   async function syncForm(): Promise<void> {
     await tick()
     form = cloneSettingsForm(form)
@@ -109,6 +120,33 @@
       />
     </label>
   </div>
+
+  <div class="settings-subsection favicon-section">
+    <h3>站点图标</h3>
+    <label class="field field-favicon">
+      <span>浏览器标签页图标（可选） <Tooltip text="填 https 图片地址或 data:image 内联图。留空使用内置图标。只影响浏览器标签页，手机主屏图标由 PWA manifest 决定。" /></span>
+      <div class="favicon-input">
+        {#if !previewFailed}
+          <img
+            class="favicon-preview"
+            src={previewSrc}
+            alt=""
+            width="18"
+            height="18"
+            on:error={() => (previewFailed = true)}
+          />
+        {:else}
+          <span class="favicon-preview favicon-preview--failed" aria-hidden="true"></span>
+        {/if}
+        <input
+          bind:value={form.favicon_url}
+          type="text"
+          placeholder="https://example.com/favicon.png（留空用默认）"
+          on:input={() => void syncForm()}
+        />
+      </div>
+    </label>
+  </div>
 </fieldset>
 
 <style>
@@ -161,6 +199,39 @@
 
   .field-image-host {
     max-width: 720px;
+  }
+
+  .favicon-section {
+    border-top: 1px solid var(--sp-subsection-border);
+    padding-top: 18px;
+  }
+
+  .field-favicon {
+    max-width: 720px;
+  }
+
+  .favicon-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .favicon-input input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .favicon-preview {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: var(--sp-control-bg, transparent);
+  }
+
+  .favicon-preview--failed {
+    border: 1px dashed var(--sp-subsection-border);
   }
 
   @media (max-width: 960px) {

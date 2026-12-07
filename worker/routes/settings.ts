@@ -15,6 +15,17 @@ function isCompletePublicSettingsPatch(body: SettingsUpdateReq): body is Partial
   return COMPLETE_PUBLIC_SETTINGS_KEYS.every((key) => body[key] !== undefined)
 }
 
+// 图标地址只接受三种：站内相对路径、http(s) 外链、data:image。
+// 不接受 javascript: / vbscript: 这类协议，也不接受 data:text/html。
+function isValidFaviconUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const url = value.trim()
+  if (url === '') return true
+  if (url.startsWith('/')) return true
+  if (/^https?:\/\//i.test(url)) return true
+  return /^data:image\//i.test(url)
+}
+
 function isValidBackgroundPayload(value: unknown): value is Partial<Settings['background']> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return false
@@ -79,6 +90,9 @@ settingsRoutes.put('/', async (c) => {
   }
   if (body.image_host_url !== undefined && typeof body.image_host_url !== 'string') {
     return badRequest(c, 'invalid image_host_url')
+  }
+  if (body.favicon_url !== undefined && !isValidFaviconUrl(body.favicon_url)) {
+    return badRequest(c, 'invalid favicon_url')
   }
   if (body.background !== undefined) {
     if (!isValidBackgroundPayload(body.background)) {

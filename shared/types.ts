@@ -152,6 +152,8 @@ export interface Settings {
   custom_css: string
   custom_js: string
   image_host_url: string
+  // 浏览器标签页图标：留空用内置 /icon.ico；可填 http(s) 外链或 data:image
+  favicon_url: string
   search_engine: SearchEngineSetting
   card_size: CardSizeSetting
   card_style: CardStyle // 新增：卡片风格
@@ -274,6 +276,7 @@ export interface PublicSettings {
   backgrounds: ThemeBackgroundSettings
   search_engine: SearchEngineSetting
   image_host_url: string
+  favicon_url: string
   card_size: CardSizeSetting // 添加卡片尺寸
   card_style: CardStyle // 添加卡片风格
   card_icon_size: number // 添加图标尺寸

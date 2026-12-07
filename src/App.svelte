@@ -17,6 +17,7 @@
   import type { BackupSelection as BackupSelectionInput } from './lib/appBackup'
   import { clearCachedAdminData } from './lib/adminDataCache'
   import { clearCachedPublicData } from './lib/publicDataCache'
+  import { applyFavicon } from './lib/favicon'
   import { toastStore } from './lib/toast'
   import type { AdminTab, BookmarkFormValue, CategoryFormValue } from './lib/adminTypes'
   import { toBookmarkForm, toBookmarkPayload, toCategoryForm, toCategoryPayload } from './lib/adminFormAdapters'
@@ -238,6 +239,9 @@
   $: activeTheme = resolvedThemeState.activeTheme
 
   $: homeBackgroundStyle = buildHomeBackground(publicData?.settings ?? null, activeTheme)
+
+  // 标签页图标：跟着设置走，空值还原内置图标。
+  $: applyFavicon(publicData?.settings.favicon_url)
 
   $: if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = activeTheme

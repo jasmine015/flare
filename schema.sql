@@ -79,6 +79,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('custom_css', '""'),
   ('custom_js', '""'),
   ('image_host_url', '""'),
+  ('favicon_url', '""'),
   ('site_title_show', 'true'),
   ('most_visited_count', '8'),
   ('search_engine', '{"current":"Google","engines":[{"name":"Google","icon":"","url_template":"https://www.google.com/search?q={q}"},{"name":"Bing","icon":"","url_template":"https://www.bing.com/search?q={q}"}]}'),
