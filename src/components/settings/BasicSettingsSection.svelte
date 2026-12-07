@@ -221,16 +221,14 @@
         {/if}
       </div>
 
-      {#if inlineFavicon}
-        <p class="favicon-note">已保存为内联图标（{inlineFaviconSize}），会跟设置一起备份和同步。</p>
-      {:else}
-        <input
-          class="favicon-url"
-          bind:value={form.favicon_url}
-          type="text"
-          placeholder="或填图片地址：https://example.com/icon.png"
-          on:input={() => void syncForm()}
-        />
+      {#if form.favicon_url}
+        <p class="favicon-note">
+          {#if inlineFavicon}
+            已保存为内联图标（{inlineFaviconSize}），会跟设置一起备份和同步。
+          {:else}
+            当前使用的是外部图片地址，点「清除」可以换成本地上传或 emoji。
+          {/if}
+        </p>
       {/if}
 
       {#if iconMessage}
@@ -365,11 +363,6 @@
   .favicon-clear:hover {
     color: var(--sp-value, var(--sp-label));
     text-decoration: underline;
-  }
-
-  .favicon-url {
-    width: 100%;
-    margin-top: 8px;
   }
 
   .favicon-note {

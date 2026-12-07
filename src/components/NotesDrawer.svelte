@@ -113,7 +113,9 @@
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
-    padding: 14px 12px 12px;
+    /* 实测独立页是「上 14 / 按钮 30 / 下 8」——按钮底部到首张卡片 8px。
+       这里对齐同一组数，抽屉才不会显得更空。 */
+    padding: 14px 12px 8px;
     flex: none;
   }
 
@@ -217,7 +219,7 @@
       display: flex;
     }
 
-    /* 操作行底部那 12px 就是这里的呼吸位，内容区不再额外留白。 */
+    /* 操作行底部那 8px 就是这里的呼吸位，内容区不再额外留白。 */
     .notes-drawer-body {
       padding-top: 0;
     }
