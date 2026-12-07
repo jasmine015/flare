@@ -12,21 +12,8 @@
   // 触屏上的管理态：关着的时候列表最干净，也不响应拖拽。
   let manageMode = false
 
-  let bodyEl: HTMLDivElement | null = null
-  let showBackToTop = false
-  const BACK_TO_TOP_THRESHOLD = 240
-
-  function handleBodyScroll(): void {
-    showBackToTop = (bodyEl?.scrollTop ?? 0) > BACK_TO_TOP_THRESHOLD
-  }
-
-  function scrollToTop(): void {
-    bodyEl?.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
   function handleClose(): void {
     manageMode = false
-    showBackToTop = false
     onClose()
   }
 
@@ -72,7 +59,7 @@
     </button>
   </div>
 
-  <div class="notes-drawer-body" bind:this={bodyEl} on:scroll={handleBodyScroll}>
+  <div class="notes-drawer-body">
     <NotesBoard
       bind:this={board}
       variant="drawer"
@@ -81,12 +68,6 @@
       {manageMode}
     />
   </div>
-
-  {#if showBackToTop}
-    <button type="button" class="notes-drawer-top" on:click={scrollToTop} title="回到顶部" aria-label="回到顶部">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M12 6l-5.5 5.5M12 6l5.5 5.5" /></svg>
-    </button>
-  {/if}
 </aside>
 
 <style>
@@ -171,59 +152,4 @@
     height: 0;
   }
 
-  /* 回顶：小、半透明、贴着内容右下角，不抢便签本身的注意力。 */
-  .notes-drawer-top {
-    position: absolute;
-    right: 16px;
-    bottom: calc(18px + env(safe-area-inset-bottom));
-    z-index: 3;
-    width: 28px;
-    height: 28px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--notes-panel) 72%, transparent);
-    color: var(--notes-muted);
-    backdrop-filter: blur(6px);
-    box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.3);
-    cursor: pointer;
-    transition: color var(--transition-fast), background var(--transition-fast);
-  }
-
-  .notes-drawer-top:hover {
-    background: color-mix(in srgb, var(--notes-panel) 90%, transparent);
-    color: var(--notes-text);
-  }
-
-  .notes-drawer-top svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  @media (max-width: 799px) {
-    .notes-drawer {
-      width: min(340px, 100vw);
-      box-shadow: -18px 0 36px -20px rgba(15, 23, 42, 0.32);
-    }
-  }
-
-  /* 窄屏或有触屏（平板横屏时宽度可能 >799px）都要给出口与管理键。 */
-  @media (max-width: 799px), (hover: none) {
-    .notes-drawer-head {
-      display: flex;
-    }
-
-    /* 操作行底部那 8px 就是这里的呼吸位，内容区不再额外留白。 */
-    .notes-drawer-body {
-      padding-top: 0;
-    }
-  }
 </style>
